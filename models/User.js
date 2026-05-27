@@ -52,7 +52,7 @@ User.init(
         sequelize, // necesario para conectarse a la bd
         modelName: 'User', // nombre del modelo
         tableName: 'user', // nombre de la tabla
-        createdAt: true, // cada vez que crea un Usuario coloca la fecha de creacion
+        createdAt: true, // cada vez que crea un usuario coloca la fecha de creacion
         updatedAt: true,  // cada vez que se actualiza un usuario se coloca la fecha de actualizacion
         paranoid: true, // crea deleted_at y hace borrado logico
         underscored: true,
