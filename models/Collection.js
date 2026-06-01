@@ -37,6 +37,7 @@ Collection.init(
         tableName: 'Collection', // nombre de la tabla
         createdAt: true, // cada vez que crea un reporte coloca la fecha de creacion
         updatedAt: true,  // cada vez que se actualiza un reporte se coloca la fecha de actualizacion
+        paranoid: true,
         underscored: true,
     },
 
