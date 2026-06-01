@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import sequelize from './config/database.js';
 import User from './models/User.js';
 //Configuracion de rutas
-const __dirname = path.dirname(new URL(import.meta.url).pathname);
+const __dirname = import.meta.dirname;
 
 const app = express();
 const port = 3000;
