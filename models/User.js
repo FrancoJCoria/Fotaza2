@@ -44,8 +44,25 @@ User.init(
             type: DataTypes.BOOLEAN,
             allowNull: false,
             defaultValue: true
-        }
+        },
 
+        hooks: {
+            // Se ejecuta automáticamente antes de hacer un User.create()
+            beforeCreate: async (user) => {
+                if (user.password) {
+                    const salt = await bcrypt.genSalt(10); // Genera la semilla de encriptación
+                    user.password = await bcrypt.hash(user.password, salt); // Encripta
+                }
+            },
+
+            beforeUpdate: async (user) => {
+                // Solo re-encripta si la contraseña fue modificada
+                if (user.changed('password')) {
+                    const salt = await bcrypt.genSalt(10);
+                    user.password = await bcrypt.hash(user.password, salt);
+                }
+            }
+        }
     },
 
     {
