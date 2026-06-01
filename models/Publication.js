@@ -25,13 +25,13 @@ Publication.init(
         active_comments: {
             type: DataTypes.BOOLEAN,
             allowNull: false,
-            defaultValue:true
+            defaultValue: true
         },
 
         status: {
-            type: DataTypes.ENUM('active','paused','under_review','blocked'),
+            type: DataTypes.ENUM('active', 'paused', 'under_review', 'blocked'),
             allowNull: false,
-            defaultValue:'active'
+            defaultValue: 'active'
         }
 
     },
@@ -43,7 +43,7 @@ Publication.init(
         createdAt: true, // cada vez que crea una publicacion coloca la fecha de creacion
         updatedAt: true,  // cada vez que se actualiza una publicacion se coloca la fecha de actualizacion
         paranoid: true, // crea deleted_at y hace borrado logico
-        underscored: true,
+        underscored: true
     },
 
 );

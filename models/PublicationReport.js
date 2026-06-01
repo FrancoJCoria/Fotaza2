@@ -13,7 +13,7 @@ PublicationReport.init(
         },
 
         reason: {
-            type: DataTypes.ENUM('copyright','inappropiate_content','spam','other'),
+            type: DataTypes.ENUM('copyright', 'inappropiate_content', 'spam', 'other'),
             allowNull: false
         },
 
@@ -23,9 +23,9 @@ PublicationReport.init(
         },
 
         status: {
-            type: DataTypes.ENUM('pending','approved','dismissed'),
+            type: DataTypes.ENUM('pending', 'approved', 'dismissed'),
             allowNull: false,
-            defaultValue:'pending'
+            defaultValue: 'pending'
         }
 
     },
@@ -36,7 +36,7 @@ PublicationReport.init(
         tableName: 'publication_report', // nombre de la tabla
         createdAt: true, // cada vez que crea un reporte coloca la fecha de creacion
         updatedAt: true,  // cada vez que se actualiza un reporte se coloca la fecha de actualizacion
-        underscored: true,
+        underscored: true
     },
 
 );

@@ -72,7 +72,7 @@ User.init(
         createdAt: true, // cada vez que crea un usuario coloca la fecha de creacion
         updatedAt: true,  // cada vez que se actualiza un usuario se coloca la fecha de actualizacion
         paranoid: true, // crea deleted_at y hace borrado logico
-        underscored: true,
+        underscored: true
     },
 
 );

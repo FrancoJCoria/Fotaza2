@@ -12,22 +12,22 @@ Image.init(
             allowNull: false
         },
 
-    
+
         url: {
             type: DataTypes.STRING(255),
             allowNull: false,
             validate: {
-                isUrl: true 
+                isUrl: true
             }
         },
 
-    
+
         public_id: {
             type: DataTypes.STRING(255),
             allowNull: false
         },
 
-        
+
         licence: {
             type: DataTypes.BOOLEAN,
             allowNull: false,

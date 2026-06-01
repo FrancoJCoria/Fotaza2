@@ -18,15 +18,15 @@ Collection.init(
         },
 
         type: {
-            type: DataTypes.ENUM('favorites','custom'),
+            type: DataTypes.ENUM('favorites', 'custom'),
             allowNull: false,
-            defaultValue:'custom'
+            defaultValue: 'custom'
         },
 
         status: {
-            type: DataTypes.ENUM('private','public'),
+            type: DataTypes.ENUM('private', 'public'),
             allowNull: false,
-            defaultValue:'public'
+            defaultValue: 'public'
         }
 
     },
@@ -38,7 +38,7 @@ Collection.init(
         createdAt: true, // cada vez que crea un reporte coloca la fecha de creacion
         updatedAt: true,  // cada vez que se actualiza un reporte se coloca la fecha de actualizacion
         paranoid: true,
-        underscored: true,
+        underscored: true
     },
 
 );

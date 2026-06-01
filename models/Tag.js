@@ -27,7 +27,7 @@ Tag.init(
         tableName: 'tag', // nombre de la tabla
         createdAt: true, // cada vez que crea un reporte coloca la fecha de creacion
         updatedAt: false,  // cada vez que se actualiza un reporte se coloca la fecha de actualizacion
-        underscored: true,
+        underscored: true
     },
 
 );
