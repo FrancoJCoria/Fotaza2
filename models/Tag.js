@@ -22,11 +22,11 @@ Tag.init(
     },
 
     {
-        sequelize, // necesario para conectarse a la bd
-        modelName: 'Tag', // nombre del modelo
-        tableName: 'tag', // nombre de la tabla
-        createdAt: true, // cada vez que crea un reporte coloca la fecha de creacion
-        updatedAt: false,  // cada vez que se actualiza un reporte se coloca la fecha de actualizacion
+        sequelize,
+        modelName: 'Tag', 
+        tableName: 'tag', 
+        createdAt: true,
+        updatedAt: false, 
         underscored: true
     },
 

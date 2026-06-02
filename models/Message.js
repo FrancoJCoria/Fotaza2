@@ -29,12 +29,12 @@ Message.init(
     },
 
     {
-        sequelize, // necesario para conectarse a la bd
-        modelName: 'Message', // nombre del modelo
-        tableName: 'message', // nombre de la tabla
-        createdAt: true, // cada vez que crea un usuario coloca la fecha de creacion
-        updatedAt: true,  // cada vez que se actualiza un usuario se coloca la fecha de actualizacion
-        paranoid: true, // crea deleted_at y hace borrado logico
+        sequelize, 
+        modelName: 'Message', 
+        tableName: 'message', 
+        createdAt: true, 
+        updatedAt: true,  
+        paranoid: true, 
         underscored: true
     },
 

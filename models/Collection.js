@@ -32,11 +32,11 @@ Collection.init(
     },
 
     {
-        sequelize, // necesario para conectarse a la bd
-        modelName: 'Collection', // nombre del modelo
-        tableName: 'Collection', // nombre de la tabla
-        createdAt: true, // cada vez que crea un reporte coloca la fecha de creacion
-        updatedAt: true,  // cada vez que se actualiza un reporte se coloca la fecha de actualizacion
+        sequelize, 
+        modelName: 'Collection', 
+        tableName: 'Collection', 
+        createdAt: true, 
+        updatedAt: true,  
         paranoid: true,
         underscored: true
     },

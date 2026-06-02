@@ -20,11 +20,11 @@ Rating.init(
     },
 
     {
-        sequelize, // necesario para conectarse a la bd
-        modelName: 'Rating', // nombre del modelo
-        tableName: 'rating', // nombre de la tabla
-        createdAt: true, // cada vez que crea un usuario coloca la fecha de creacion
-        updatedAt: false,  // cada vez que se actualiza un usuario se coloca la fecha de actualizacion
+        sequelize, 
+        modelName: 'Rating',
+        tableName: 'rating', 
+        createdAt: true, 
+        updatedAt: false,
         underscored: true
     },
 

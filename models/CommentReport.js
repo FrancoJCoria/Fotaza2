@@ -32,11 +32,11 @@ CommentReport.init(
     },
 
     {
-        sequelize, // necesario para conectarse a la bd
-        modelName: 'CommentReport', // nombre del modelo
-        tableName: 'comment_report', // nombre de la tabla
-        createdAt: true, // cada vez que crea un usuario coloca la fecha de creacion
-        updatedAt: true,  // cada vez que se actualiza un usuario se coloca la fecha de actualizacion
+        sequelize,
+        modelName: 'CommentReport',
+        tableName: 'comment_report',
+        createdAt: true,
+        updatedAt: true, 
         underscored: true
     },
 
