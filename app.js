@@ -3,7 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sequelize from './config/database.js';
-import {User, Tag, Rating, Publication, PublicationReport, Notification, Message, Image, CommentReport, Comment, Collection} from './models/sync.js';
+import {User, Tag, Rating, Publication, PublicationReport, Notification, Message, Image, CommentReport, Comment, Collection} from './models/index.js';
 
 //Configuracion de rutas
 const __dirname = import.meta.dirname;
