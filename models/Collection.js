@@ -1,5 +1,5 @@
 import { DataTypes, Model } from 'sequelize';
-import sequelize from "../config/database.js";
+import sequelize from "./config.js";
 
 class Collection extends Model { }
 
@@ -13,7 +13,7 @@ Collection.init(
         },
 
         title: {
-            type: DataTypes.String(100),
+            type: DataTypes.STRING(100),
             allowNull: false
         },
 
@@ -34,7 +34,7 @@ Collection.init(
     {
         sequelize, 
         modelName: 'Collection', 
-        tableName: 'Collection', 
+        tableName: 'collection', 
         createdAt: true, 
         updatedAt: true,  
         paranoid: true,
