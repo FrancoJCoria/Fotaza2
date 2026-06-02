@@ -1,7 +1,14 @@
 import { DataTypes, Model } from 'sequelize';
-import sequelize from "../config/database.js";
+import sequelize from "./config.js";
+import bcrypt from 'bcrypt';
 
-class User extends Model { }
+class User extends Model {
+
+    async validatePassword(password) {
+        return await bcrypt.compare(password, this.password);
+    }
+}
+
 
 User.init(
     {
@@ -46,29 +53,24 @@ User.init(
             defaultValue: true
         },
 
-        hooks: {
-            // Se ejecuta automáticamente antes de hacer un User.create()
-            beforeCreate: async (user) => {
-                if (user.password) {
-                    const salt = await bcrypt.genSalt(10); // Genera la semilla de encriptación
-                    user.password = await bcrypt.hash(user.password, salt); // Encripta
-                }
-            },
 
-            beforeUpdate: async (user) => {
-                // Solo re-encripta si la contraseña fue modificada
-                if (user.changed('password')) {
-                    const salt = await bcrypt.genSalt(10);
-                    user.password = await bcrypt.hash(user.password, salt);
-                }
-            }
-        }
+
     },
 
     {
         sequelize, // necesario para conectarse a la bd
         modelName: 'User', // nombre del modelo
         tableName: 'user', // nombre de la tabla
+        hooks: {
+            // ESTO ES EL HOOK: Se ejecuta automáticamente antes de un INSERT o UPDATE en la BD
+            beforeSave: async (user) => {
+                // Si la contraseña fue modificada o es nueva, la encriptamos
+                if (user.changed('password')) {
+                    const salt = await bcrypt.genSalt(10);
+                    user.password = await bcrypt.hash(user.password, salt); // Reemplaza el texto plano por el Hash
+                }
+            }
+        },
         createdAt: true, // cada vez que crea un usuario coloca la fecha de creacion
         updatedAt: true,  // cada vez que se actualiza un usuario se coloca la fecha de actualizacion
         paranoid: true, // crea deleted_at y hace borrado logico
