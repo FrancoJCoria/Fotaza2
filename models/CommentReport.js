@@ -15,7 +15,6 @@ CommentReport.init(
         reason: {
             type: DataTypes.ENUM('spam', 'inappropiate_language', 'other'),
             allowNull: false,
-            unique: true
         },
 
         description: {
