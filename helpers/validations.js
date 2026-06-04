@@ -1,30 +1,41 @@
 
-// Validar formato de Email
+// helpers/validations.js
+
+
 export function isValidEmail(email) {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
 }
 
-// Validar Contraseña Segura
-// Ejemplo: Mínimo 8 caracteres, al menos una letra y un número
+
 export function isValidPassword(password) {
   const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
   return passwordRegex.test(password);
 }
 
-// Validar Nombre o Apellido (Solo letras y espacios, largo razonable)
-export function isValidName(name) {
-  if (!name || name.trim().length < 2 || name.length > 50) return false;
-  const nameRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/;
-  return nameRegex.test(name);
-}
 
-// Validar campos obligatorios en masa
-export function hasRequiredFields(body, fieldsArray) {
-  for (const field of fieldsArray) {
-    if (!body[field] || body[field].trim() === '') {
-      return false;
-    }
+export function validateSignupData(body) {
+  const { nombre, email, password, confirmPassword } = body;
+
+  // 1. Validar campos obligatorios vacíos
+  if (!nombre?.trim() || !email?.trim() || !password?.trim() || !confirmPassword?.trim()) {
+    return "Todos los campos son obligatorios y no deben contener solo espacios.";
   }
-  return true;
+
+  // 2. Validar formato de email
+  if (!isValidEmail(email.trim())) {
+    return "El formato del correo electrónico no es válido.";
+  }
+
+  // 3. Validar fortaleza de la contraseña
+  if (!isValidPassword(password.trim())) {
+    return "La contraseña debe tener al menos 8 caracteres, incluyendo letras y números.";
+  }
+
+  // 4. Validar que las contraseñas coincidan
+  if (password.trim() !== confirmPassword.trim()) {
+    return "Las contraseñas ingresadas no coinciden.";
+  }
+
+  return null; // No hay errores
 }
