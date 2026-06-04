@@ -1,17 +1,17 @@
-import { User } from "../models/User.js";
-import { validateSignupData } from "../helpers/validations.js";
+// controllers/auth.js
+import User from "../models/User.js"; // Importación por defecto (Sin llaves)
+import { validateSignupData } from "../helpers/validations.js"; // Importación nombrada (Con llaves)
 
-//Muestra el formulario de Login
+// Muestra el formulario de Login
 export async function loginForm(req, res) {
   res.render('auth/login');
 }
 
-//Procesa el inicio de sesión
+// Procesa el inicio de sesión
 export async function login(req, res) {
   const mail = req.body.email?.trim();
   const pass = req.body.password?.trim();
 
-  //Validación básica de campos vacíos para el login
   if (!mail || !pass) {
     return res.status(400).render('auth/login', {
       alert: { status: "error", text: "Complete todos los campos" },
@@ -20,10 +20,9 @@ export async function login(req, res) {
   }
 
   try {
-    //Buscar si el usuario existe por su email
     const user = await User.findOne({ where: { email: mail } });
 
-    // Si no existe o la contraseña no coincide (usando el método del modelo)
+    // Comparamos usando el método validatePassword implementado en tu modelo User
     if (!user || !(await user.validatePassword(pass))) {
       return res.status(400).render('auth/login', {
         alert: { status: "error", text: "Usuario o contraseña incorrecta." },
@@ -31,10 +30,9 @@ export async function login(req, res) {
       });
     }
 
-    //Si está todo bien, guardamos el id en la sesión y redirigimos
+    // Almacenamos el ID en la sesión
     req.session.user = { id: user.id };
 
-    //Redirección al Home de la app (ajustado a las publicaciones de Fotaza)
     return res.redirect('/home');
 
   } catch (error) {
@@ -46,15 +44,15 @@ export async function login(req, res) {
   }
 }
 
-//Muestra el formulario de Registro
+// Muestra el formulario de Registro
 export async function signupForm(req, res) {
   res.render('auth/signup');
 }
 
-//Procesa el registro de un nuevo usuario
+// Procesa el registro de un nuevo usuario
 export async function signup(req, res) {
   try {
-    //Ejecutamos las validaciones de texto de validations.js de un solo golpe
+    // 1. Ejecutar el validador que limpiamos en validations.js
     const errorFormulario = validateSignupData(req.body);
     if (errorFormulario) {
       return res.status(400).render('auth/signup', {
@@ -65,7 +63,7 @@ export async function signup(req, res) {
 
     const mail = req.body.email.trim();
 
-    //Verificar si el email ya está registrado en la base de datos
+    // 2. Verificar duplicados en la Base de Datos
     const userExists = await User.findOne({ where: { email: mail } });
     if (userExists) {
       return res.status(400).render('auth/signup', {
@@ -74,15 +72,16 @@ export async function signup(req, res) {
       });
     }
 
-    //Crear el usuario en la BD. 
+    // 3. Crear el registro usando las columnas reales de tu BD (name y username)
     await User.create({
-      firstName: req.body.nombre.trim(),
-      lastName: req.body.apellido.trim(),
+      name: req.body.nombre.trim(),
+      // Como 'username' es requerido por tu BD y es único, si no viene en el formulario
+      // autogeneramos uno utilizando la parte anterior al '@' del email.
+      username: req.body.username?.trim() || mail.split('@')[0], 
       email: mail,
-      password: req.body.password.trim()
+      password: req.body.password.trim() // El hook beforeSave se encargará del hash con bcrypt
     });
 
-    //Si todo salió bien, lo mandamos al login para que ingrese
     return res.redirect('/auth/login');
 
   } catch (error) {
@@ -94,7 +93,7 @@ export async function signup(req, res) {
   }
 }
 
-//Cierra la sesión del usuario
+// Cierra la sesión del usuario
 export async function logout(req, res) {
   if (req.session) {
     req.session.destroy(() => {
