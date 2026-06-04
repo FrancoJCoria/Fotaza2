@@ -44,7 +44,7 @@ app.use(express.urlencoded({ extended: true }));
 
 
 app.get("/", (req,res) => {
-  res.render('index');
+  res.render('auth/login');
  });
 
  app.use('/auth', authRouter);
