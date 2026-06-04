@@ -1,29 +1,26 @@
-doctype html
-html
-  head
-    meta(charset='UTF-8')
-    meta(name='viewport', content='width=device-width, initial-scale=1.0')
-    link(rel='stylesheet', href='/styles.css')
-    link(rel='stylesheet', href='/auth.css')
+extends ../layout
 
-    title Iniciar sesion
+block content
+  .login-box
+    h2.login-box-title Iniciar Sesión
+    
+  
+    if error
+      p.error-message= error
 
-  body
-    div.container
-      div.form-wrapper
-        h1 Iniciar sesion
-        form(method='POST', action='/auth/login')
-          div.form-group
-            label(for='email') Email
-            input(type='email', id='email', name='email', required, value=formValues ? formValues.email : '')
-          
-          div.form-group
-            label(for='password') Contraseña
-            input(type='password', id='password', name='password', required, value=formValues ? formValues.password : '')
-          
-          div.form-group.center
-            button(type='submit') Registrarse
-          
-          p.redirect-link
-            | ¿No tienes cuenta? 
-            a(href='/auth/singup') Registrate aquí
+   
+    form.login-form(action="/auth/login" method="POST")
+      .form-group
+        label(for="email") Correo Electrónico
+        input#email.form-input(type="email" name="email" placeholder="tu@email.com" value=email || '' required)
+      
+      .form-group
+        label(for="password") Contraseña
+        input#password.form-input(type="password" name="password" placeholder="••••••••" required)
+      
+      button.btn-primary(type="submit") Ingresar
+    
+
+    .signup-redirect
+      p ¿No tenés una cuenta todavía?
+      a.link-signup(href="/auth/signup") Registrarse ahora

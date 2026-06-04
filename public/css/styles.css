@@ -1,0 +1,199 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Georgia, serif;
+}
+
+body {
+    width: 100vw;
+    height: 100vh;
+    background-color: #f7f4eb;
+    overflow: hidden;
+}
+
+
+.landing-container {
+    display: flex;
+    width: 100%;
+    height: 100%;
+}
+
+
+.brand-section {
+    flex: 1; /* Ocupa todo el espacio de la izquierda */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between; /* Distribuye el logo arriba y el texto/imagen abajo */
+    padding: 60px 8%;
+    background: linear-gradient(135deg, #4a3b32, #2b211a); /* Marrón café retro */
+    color: #f7f4eb;
+}
+
+.logo-container {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.brand-logo {
+    height: 65px;
+    width: auto;
+    object-fit: contain;
+}
+
+.brand-tagline {
+    font-size: 1.4rem;
+    line-height: 1.6;
+    color: #d1c7bd;
+    max-width: 450px;
+    margin-top: auto;
+    margin-bottom: 40px;
+}
+
+
+.login-content-area {
+    width: 600px;
+    background-color: #f6f1e3; 
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center; 
+    align-items: center;    
+    gap: 20px;
+}
+
+.header-container {
+    width: 100%;
+    max-width: 460px; 
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start; 
+    gap: 10px;
+}
+
+.app-main-title {
+    font-size: 3rem;
+    font-weight: 800;
+    color: #4a3b32;
+    margin: 0;
+    letter-spacing: -1px;
+}
+
+
+.login-box {
+    width: 100%;
+    max-width: 460px;
+    background-color: #faf8f2; /* Color hueso limpio */
+    padding: 45px 40px;
+    border-radius: 14px;
+    border: 1px solid #e1d7be;
+    box-shadow: 0 15px 35px rgba(74, 59, 50, 0.15);
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+}
+
+.login-box-title {
+    font-size: 1.4rem;
+    color: #6e5a4f;
+    margin-bottom: 20px;
+    font-weight:700;
+}
+
+.login-box-subtitle {
+    font-size: 0.95rem;
+    color: #8a7667;
+    margin-bottom: 30px;
+}
+
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    font-size: 0.85rem;
+    color: #6e5a4f;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.form-input {
+    padding: 14px 16px;
+    background-color: #ffffff;
+    border: 1px solid #d5cbb2;
+    border-radius: 6px;
+    font-size: 1rem;
+    color: #2b211a;
+    transition: border-color 0.2s;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: #a38a70;
+}
+
+
+button.btn-primary {
+    width: 100%;
+    padding: 16px;
+    background-color: #604d41;
+    color: #f7f4eb;
+    border: none;
+    border-radius: 6px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+button.btn-primary:hover {
+    background-color: #4a3b32;
+}
+
+.error-message {
+    background-color: #f8d7da;
+    color: #721c24;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    margin-bottom: 15px;
+    border: 1px solid #f5c6cb;
+    text-align: center;
+}
+
+
+.signup-redirect {
+    margin-top: 25px;
+    text-align: center;
+    border-top: 1px solid #eaddca;
+    padding-top: 20px;
+}
+
+.signup-redirect p {
+    margin-bottom: 8px;
+    color: #8a7667;
+    font-size: 0.9rem;
+}
+
+.link-signup {
+    color: #a38a70;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+
+.link-signup:hover {
+    text-decoration: underline;
+}

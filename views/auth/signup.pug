@@ -1,43 +1,32 @@
-doctype html
-html
-  head
-    meta(charset='UTF-8')
-    meta(name='viewport', content='width=device-width, initial-scale=1.0')
-    link(rel='stylesheet', href='/styles.css')
-    link(rel='stylesheet', href='/auth.css')
+extends ../layout
+
+block content
+  .login-box
+    h2.login-box-title Crear Cuenta
     
-    title Registrarse
+    if error
+      p.error-message= error
 
-  body
     
-    div.container
-      div.form-wrapper
-        h1 Registrarse
-        form(method='POST', action='/auth/signup')
-          div.form-group
-            label(for='nombre') Nombre
-            input(type='text', id='nombre', name='nombre', required, value=formValues ? formValues.nombre : '')
+    form.login-form(action="/auth/signup" method="POST")
+      .form-group
+        label(for="name") Nombre Completo
+        input#name.form-input(type="text" name="name" placeholder="Tu nombre" required)
 
-          div.form-group
-            label(for='apellido') Apellido
-            input(type='text', id='apellido', name='apellido', required, value= formValues ? formValues.apellido : '')
-          
-          div.form-group
-            label(for='email') Email
-            input(type='email', id='email', name='email', required, value= formValues ? formValues.email : '')
-          
-          div.form-group
-            label(for='password') Contraseña
-            input(type='password', id='password', name='password', required, value= formValues ? formValues.password : '')
-          
-          div.form-group
-            label(for='confirmPassword') Confirmar Contraseña
-            input(type='password', id='confirmPassword', name='confirmPassword', required, value= formValues ? formValues.confirmPassword : '')
-          
-          div.form-group.center
-            button(type='submit') Registrarse
-          
-          p.redirect-link
-            | ¿Ya tienes cuenta? 
-            a(href='/auth/login') Inicia sesión aquí
+      .form-group
+        label(for="username") Nombre de Usuario
+        input#username.form-input(type="text" name="username" placeholder="usuario123" required)
 
+      .form-group
+        label(for="email") Correo Electrónico
+        input#email.form-input(type="email" name="email" placeholder="tu@email.com" required)
+      
+      .form-group
+        label(for="password") Contraseña
+        input#password.form-input(type="password" name="password" placeholder="Mínimo 6 caracteres" required)
+      
+      button.btn-primary(type="submit") Registrarme
+    
+    .signup-redirect
+      p ¿Ya tenés una cuenta?
+      a.link-signup(href="/auth/login") Iniciar Sesión
