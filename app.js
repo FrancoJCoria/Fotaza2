@@ -4,6 +4,7 @@ import session from 'express-session';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sequelize from './models/config.js';
+import authRouter from './routes/auth.js';
 import {User, Tag, Rating, Publication, PublicationReport, Notification, Message, Image, CommentReport, Comment, Collection} from './models/index.js';
 import { connectDatabase} from './models/index.js';
 
@@ -32,13 +33,21 @@ app.use(session({
 }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
+app.use((req, res, next)=>{
+  res.locals.currentPath = req.path;
+  next()
+});
 app.use(express.urlencoded({ extended: true }));
 
 
 
 
 
-app.get("/", () => { });
+app.get("/", (req,res) => {
+  res.render('index');
+ });
+
+ app.use('/auth', authRouter);
 
 
 //Conexion a BD
