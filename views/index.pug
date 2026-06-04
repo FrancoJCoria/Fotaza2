@@ -1,0 +1,19 @@
+doctype html
+html
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0")
+    // Vinculamos el mismo archivo CSS que usa Flexbox
+    link(rel='stylesheet', href='/styles.css')
+    
+    
+  body
+    .login-box
+      h1.login-title Fotaza 2
+      p ¡Compartí tus mejores fotografías con la comunidad!
+      
+      // Contenedor del formulario ficticio para usar los mismos estilos de Flexbox
+      form(style="gap: 15px;")
+        a(href="/auth/login") Iniciar Sesión
+        
+        a(href="/auth/signup") Registrarse
