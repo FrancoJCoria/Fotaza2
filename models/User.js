@@ -31,7 +31,7 @@ User.init(
         },
 
         password: {
-            type: DataTypes.STRING,
+            type: DataTypes.STRING(255),
             allowNull: false,
         },
 
@@ -39,12 +39,6 @@ User.init(
             type: DataTypes.STRING,
             allowNull: false,
             unique: true
-        },
-
-        rol: {
-            type: DataTypes.ENUM('user', 'validador', 'admin'),
-            allowNull: false,
-            defaultValue: 'user'
         },
 
         active: {

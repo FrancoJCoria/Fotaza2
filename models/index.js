@@ -10,6 +10,7 @@ import Message from './Message.js';
 import Notification from './Notification.js';
 import Collection from './Collection.js';
 import Tag from './Tag.js';
+import Role from './Role.js';
 
 let associationsInitialized = false;
 
@@ -105,7 +106,7 @@ export function initializeAssociations() {
         foreignKey: 'validator_id',
         as: 'moderated_comment_reports'
     });
-
+    
 
 
 
@@ -245,6 +246,11 @@ export function initializeAssociations() {
         foreignKey: 'user_id',
         as: 'receiver' // El destinatario que va a ver la notificación
     });
+
+
+    // ---ASOCIACIONES DEL MODELO ROLE ---
+    Role.hasMany(User, {foreignKey: 'roleId'});
+    User.belogsTo(Role,{foreignKey: 'roleId'});
 
     associationsInitialized = true;
 }
