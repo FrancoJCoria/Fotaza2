@@ -1,32 +1,44 @@
 extends ../layout
 
 block content
-  .login-box
-    h2.login-box-title Crear Cuenta
-    
-    if error
-      p.error-message= error
+  .landing-container
+    // 🌅 LADO IZQUIERDO: Marca retro sin anidaciones de más
+    .brand-section
+      img(src="/img/logo.png" alt="Decoración" style="width: 10%; height: 50; margin-top: 50;")
+      p.brand-tagline ¡Compartí tus mejores fotografías con la comunidad!
+      img(src="/img/brand-image.png" alt="Decoración" style="width: 60%; height: 50; margin-top: 50;")
 
-    
-    form.login-form(action="/auth/signup" method="POST")
-      .form-group
-        label(for="name") Nombre Completo
-        input#name.form-input(type="text" name="name" placeholder="Tu nombre" required)
+    // 🚪 LADO DERECHO: Formulario flotante
+    .login-content-area
+      h1.app-main-title Fotaza 2
 
-      .form-group
-        label(for="username") Nombre de Usuario
-        input#username.form-input(type="text" name="username" placeholder="usuario123" required)
+      // 📦 LA TARJETA FLOTANTE
+      .login-box
+        h2.login-box-title Crear Cuenta
+        p.login-box-subtitle Únete a la comunidad de fotografía retro
 
-      .form-group
-        label(for="email") Correo Electrónico
-        input#email.form-input(type="email" name="email" placeholder="tu@email.com" required)
-      
-      .form-group
-        label(for="password") Contraseña
-        input#password.form-input(type="password" name="password" placeholder="Mínimo 6 caracteres" required)
-      
-      button.btn-primary(type="submit") Registrarme
-    
-    .signup-redirect
-      p ¿Ya tenés una cuenta?
-      a.link-signup(href="/auth/login") Iniciar Sesión
+        if error
+          p.error-message= error
+
+        form.login-form(action="/auth/signup" method="POST")
+          .form-group
+            label(for="name") Nombre Completo
+            input#name.form-input(type="text" name="name" placeholder="Tu nombre" required)
+
+          .form-group
+            label(for="username") Nombre de Usuario
+            input#username.form-input(type="text" name="username" placeholder="usuario123" required)
+
+          .form-group
+            label(for="email") Correo Electrónico
+            input#email.form-input(type="email" name="email" placeholder="tu@email.com" required)
+          
+          .form-group
+            label(for="password") Contraseña
+            input#password.form-input(type="password" name="password" placeholder="Mínimo 6 caracteres" required)
+          
+          button.btn-primary(type="submit") Registrarme
+        
+        .signup-redirect
+          p ¿Ya tenés una cuenta?
+          a.link-signup(href="/auth/login") Iniciar Sesión

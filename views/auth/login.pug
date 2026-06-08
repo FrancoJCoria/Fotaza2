@@ -1,26 +1,36 @@
 extends ../layout
 
 block content
-  .login-box
-    h2.login-box-title Iniciar Sesión
-    
-  
-    if error
-      p.error-message= error
+  .landing-container
+    // 🌅 LADO IZQUIERDO: Marca retro sin anidaciones de más
+    .brand-section
+      img(src="/img/logo.png" alt="Decoración" style="width: 10%; height: 50; margin-top: 50;")
+      p.brand-tagline ¡Compartí tus mejores fotografías con la comunidad!
+      img(src="/img/brand-image.png" alt="Decoración" style="width: 60%; height: 50; margin-top: 50;")
 
-   
-    form.login-form(action="/auth/login" method="POST")
-      .form-group
-        label(for="email") Correo Electrónico
-        input#email.form-input(type="email" name="email" placeholder="tu@email.com" value=email || '' required)
-      
-      .form-group
-        label(for="password") Contraseña
-        input#password.form-input(type="password" name="password" placeholder="••••••••" required)
-      
-      button.btn-primary(type="submit") Ingresar
-    
+    // 🚪 LADO DERECHO: Formulario flotante (El título ahora se centra solo)
+    .login-content-area
+      h1.app-main-title Fotaza 2
 
-    .signup-redirect
-      p ¿No tenés una cuenta todavía?
-      a.link-signup(href="/auth/signup") Registrarse ahora
+      // 📦 LA TARJETA FLOTANTE
+      .login-box
+        h2.login-box-title Iniciar Sesión
+        p.login-box-subtitle Ingresá tus credenciales para continuar
+
+        if error
+          p.error-message= error
+
+        form.login-form(action="/auth/login" method="POST")
+          .form-group
+            label(for="email") Correo Electrónico
+            input#email.form-input(type="email" name="email" placeholder="tu@email.com" value=email || '' required)
+          
+          .form-group
+            label(for="password") Contraseña
+            input#password.form-input(type="password" name="password" placeholder="••••••••" required)
+          
+          button.btn-primary(type="submit") Ingresar
+        
+        .signup-redirect
+          p ¿No tenés una cuenta todavía?
+          a.link-signup(href="/auth/signup") Registrarse ahora
