@@ -5,7 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sequelize from './models/config.js';
 import authRouter from './routes/auth.js';
-import {User, Tag, Rating, Publication, PublicationReport, Notification, Message, Image, CommentReport, Comment, Collection} from './models/index.js';
+import publicationsRouter from './routes/publications.js';
+import webRouter from './routes/web.js';
+import {User, Tag, Rating, Publication, PublicationReport, Notification, Message, Image, CommentReport, Comment, Collection, Role} from './models/index.js';
 import { connectDatabase} from './models/index.js';
 
 //Configuracion de rutas
@@ -48,6 +50,9 @@ app.get("/", (req,res) => {
  });
 
  app.use('/auth', authRouter);
+ app.use('/publications', publicationsRouter);
+ app.use('/',webRouter);
+
 
 
 //Conexion a BD
