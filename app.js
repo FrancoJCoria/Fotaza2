@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sequelize from './models/config.js';
 import authRouter from './routes/auth.js';
-import publicationsRouter from './routes/publications.js';
+import publicationRouter from './routes/publication.js';
 import webRouter from './routes/web.js';
 import {User, Tag, Rating, Publication, PublicationReport, Notification, Message, Image, CommentReport, Comment, Collection, Role} from './models/index.js';
 import { connectDatabase} from './models/index.js';
@@ -50,7 +50,7 @@ app.get("/", (req,res) => {
  });
 
  app.use('/auth', authRouter);
- app.use('/publications', publicationsRouter);
+ app.use('/publication', publicationRouter);
  app.use('/',webRouter);
 
 
