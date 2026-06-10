@@ -1,11 +1,15 @@
 import { Router } from 'express'; 
- 
+import { uploadMiddleware } from '../helpers/cloudinary.js';
+import { getFeed } from '../controllers/publication.js';
+import { toggleFollow } from '../controllers/user.js';
+import publication from './publication.js'; 
+
 const web = Router();
 
-web.get('/feed', (req, res) => res.render('feed', { publications: []}));
+web.get('/feed', getFeed);
 
-web.get('/profile/:username', (req, res) => res.render('Procesando Usuario...'));
+web.post('/follow/:userId', toggleFollow);
 
-web.post('/follow/:userId', (req, res) => res.send('Procesando subida...'));
+web.use('/publication',publication)
 
 export default web;
