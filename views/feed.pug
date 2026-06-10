@@ -1,0 +1,27 @@
+// views/feed.pug
+
+if publications && publications.length > 0
+  each pub in publications
+    .card.mb-4.shadow-sm
+      .card-body
+        h3= pub.title
+        p.text-muted Por: @#{pub.author ? pub.author.username : 'Anónimo'} 
+        
+        // --- AQUÍ ESTÁ LA SOLUCIÓN REQUERIDA ---
+        // Verificamos que 'pub.images' exista y tenga al menos un elemento cargado
+        if pub.images && pub.images.length > 0
+          // Accedemos a la propiedad .url del primer elemento [0]
+          img.img-fluid.w-100.mb-3(src=pub.images[0].url alt=pub.title style="border-radius: 8px; max-height: 400px; object-fit: cover;")
+        else
+          // Imagen alternativa por si una publicación quedó guardada sin archivo en la BD
+          .bg-light.text-center.p-5.mb-3(style="border-radius: 8px;")
+            span.text-muted 📷 Esta publicación no contiene imagen
+            
+        p= pub.description || 'Sin descripción.'
+        
+        p Valoración: ⭐ #{pub.promedio} (#{pub.totalVotos} votos)
+        
+        // Botón dinámico para ir a la ruta en singular que creaste en routes/publication.js
+        a.btn.btn-sm.btn-primary(href=`/publication/${pub.id}`) Ver detalles [cite: 2055]
+else
+  .alert.alert-info No hay publicaciones compartidas todavía. [cite: 2044]
