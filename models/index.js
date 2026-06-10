@@ -250,7 +250,7 @@ export function initializeAssociations() {
 
     // ---ASOCIACIONES DEL MODELO ROLE ---
     Role.hasMany(User, {foreignKey: 'roleId'});
-    User.belogsTo(Role,{foreignKey: 'roleId'});
+    User.belongsTo(Role,{foreignKey: 'roleId'});
 
     associationsInitialized = true;
 }
@@ -282,5 +282,6 @@ export {
     Message,
     Notification,
     Collection,
-    Tag
+    Tag,
+    Role
 };
