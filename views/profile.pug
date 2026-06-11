@@ -15,13 +15,13 @@ block content
         .prf-stats
           .prf-stat
             span.prf-stat__value #{followersCount}
-            span.prf-stat__label Seguidores
+            span.prf-stat__label  Seguidores
           .prf-stat
             span.prf-stat__value #{followingCount}
-            span.prf-stat__label Siguiendo
+            span.prf-stat__label  Siguiendo
           .prf-stat
             span.prf-stat__value #{publications.length}
-            span.prf-stat__label Publicaciones
+            span.prf-stat__label  Publicaciones
 
         if currentUser && currentUser.id !== profileUser.id
           form(action="/follow/" + profileUser.id method="POST")
@@ -63,3 +63,55 @@ block content
       .prf-empty
         .prf-empty__icon 📷
         p Este fotógrafo aún no tiene publicaciones.
+
+  //- ── FOLLOW AJAX: permanece en el perfil, actualiza botón y contador ────────
+  script.
+    document.addEventListener('DOMContentLoaded', function () {
+      var followForm = document.querySelector('form[action^="/follow/"]');
+      if (!followForm) return;
+
+      followForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var btn = this.querySelector('button');
+        if (btn) btn.disabled = true;
+
+        try {
+          var response = await fetch(this.action, {
+            method:  'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin'
+          });
+
+          if (!response.ok) throw new Error('Error ' + response.status);
+
+          var data = await response.json();
+
+          if (btn) {
+            if (data.isFollowing) {
+              btn.textContent = '✓ Siguiendo · Dejar de seguir';
+              btn.className   = btn.className
+                .replace('btn-follow-hero--follow', '')
+                .replace('btn-follow-hero--unfollow', '')
+                .trim() + ' btn-follow-hero--unfollow';
+            } else {
+              btn.textContent = '＋ Seguir fotógrafo';
+              btn.className   = btn.className
+                .replace('btn-follow-hero--follow', '')
+                .replace('btn-follow-hero--unfollow', '')
+                .trim() + ' btn-follow-hero--follow';
+            }
+            btn.disabled = false;
+          }
+
+          // Actualizar el contador de seguidores en el DOM
+          var followersStat = document.querySelector('.prf-stat__value');
+          if (followersStat && data.followersCount !== undefined) {
+            followersStat.textContent = data.followersCount;
+          }
+
+        } catch (err) {
+          console.error('Error al actualizar seguimiento:', err);
+          if (btn) btn.disabled = false;
+        }
+      });
+    });

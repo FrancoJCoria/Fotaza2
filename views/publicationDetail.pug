@@ -84,7 +84,7 @@ block content
           form.star-form(action="/publication/" + pub.id + "/rate" method="POST")
             input(type="hidden" name="redirectTo" value="detail")
             .star-selector
-              - for (var i = 5; i >= 1; i--)
+              - for (var i = 1; i <= 5; i++)
                 - var sid = 'dstar-' + i
                 input.star-input(
                   type="radio"
@@ -178,6 +178,7 @@ block content
 
     function detGo(idx) { _detApply(idx); }
 
+    // Swipe táctil en carrusel del detalle
     (function () {
       var el = document.getElementById('det-carousel');
       if (!el) return;
@@ -188,3 +189,43 @@ block content
         if (Math.abs(diff) > 40) detMove(diff > 0 ? 1 : -1);
       });
     })();
+
+    // Follow / Unfollow AJAX: permanece en el perfil, actualiza el botón en el DOM
+    document.addEventListener('DOMContentLoaded', function () {
+      var followForm = document.querySelector('form[action^="/follow/"]');
+      if (!followForm) return;
+
+      followForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var btn = this.querySelector('button');
+        if (btn) btn.disabled = true;
+
+        try {
+          var response = await fetch(this.action, {
+            method:  'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin'
+          });
+
+          if (!response.ok) throw new Error('Error ' + response.status);
+
+          var data = await response.json();
+
+          if (btn) {
+            if (data.isFollowing) {
+              btn.textContent = '✓ Siguiendo';
+              btn.className   = (btn.className + ' btn-follow--active').trim();
+              btn.title       = 'Dejar de seguir';
+            } else {
+              btn.textContent = '＋ Seguir';
+              btn.className   = btn.className.replace('btn-follow--active', '').trim();
+              btn.title       = 'Seguir fotógrafo';
+            }
+            btn.disabled = false;
+          }
+        } catch (err) {
+          console.error('Error al actualizar seguimiento:', err);
+          if (btn) btn.disabled = false;
+        }
+      });
+    });

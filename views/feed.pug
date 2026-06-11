@@ -32,6 +32,7 @@ block content
     //- ── Publicaciones ───────────────────────────────────────────────────────
     if publications && publications.length > 0
       each pub in publications
+        - var authorUName     = pub.author.name
         - var authorName     = pub.author ? pub.author.username : 'anónimo'
         - var authorId       = pub.author ? pub.author.id : null
         - var isOwn          = !!(currentUser && authorId === currentUser.id)
@@ -91,7 +92,7 @@ block content
 
             .pub-card__header
               .pub-card__author-info
-                span.pub-card__author-avatar #{authorName.charAt(0).toUpperCase()}
+                span.pub-card__author-avatar #{authorUName}
                 div
                   a.pub-card__author-name(href="/profile/" + authorName) @#{authorName}
                   br
@@ -131,7 +132,7 @@ block content
                 form.star-form(action="/publication/" + pub.id + "/rate" method="POST")
                   input(type="hidden" name="redirectTo" value="feed")
                   .star-selector
-                    - for (var i = 5; i >= 1; i--)
+                    - for (var i = 1; i <= 5; i++)
                       - var sid = 'star-' + pub.id + '-' + i
                       input.star-input(
                         type="radio"
@@ -210,8 +211,9 @@ block content
         if currentUser
           a.btn-publish(href="/publication/create") ＋ Publicar ahora
 
-  //- ── JAVASCRIPT DEL CARRUSEL (vanilla JS, sin dependencias) ─────────────
+  //- ── JAVASCRIPT: CARRUSEL + FOLLOW AJAX (vanilla JS, sin dependencias) ────
   script.
+    // ── Carrusel ────────────────────────────────────────────────────────────
     const _carousels = {};
 
     function _getState(id) {
@@ -256,6 +258,7 @@ block content
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      // ── Swipe táctil en carruseles ─────────────────────────────────────────
       document.querySelectorAll('.pub-card__carousel').forEach(wrap => {
         let startX = 0;
         const id   = wrap.querySelector('.carousel__track')?.id?.replace('-track', '');
@@ -264,6 +267,46 @@ block content
         wrap.addEventListener('touchend',   e => {
           const diff = startX - e.changedTouches[0].clientX;
           if (Math.abs(diff) > 40) moveCarousel(id, diff > 0 ? 1 : -1);
+        });
+      });
+
+      // ── Follow / Unfollow AJAX (sin recarga de página) ────────────────────
+      // Cada form.follow-form se intercepta: se hace fetch, se actualiza el
+      // botón en el DOM y la página no se desplaza ni recarga.
+      document.querySelectorAll('form.follow-form').forEach(form => {
+        form.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const btn = this.querySelector('button');
+          if (btn) btn.disabled = true;
+
+          try {
+            const response = await fetch(this.action, {
+              method:  'POST',
+              headers: { 'X-Requested-With': 'XMLHttpRequest' },
+              credentials: 'same-origin'
+            });
+
+            if (!response.ok) throw new Error('Error ' + response.status);
+
+            const data = await response.json();
+
+            if (btn) {
+              if (data.isFollowing) {
+                btn.textContent = '✓ Siguiendo';
+                btn.className   = btn.className.replace('btn-follow--active', '').trim();
+                btn.className  += ' btn-follow--active';
+                btn.title       = 'Dejar de seguir';
+              } else {
+                btn.textContent = '＋ Seguir';
+                btn.className   = btn.className.replace('btn-follow--active', '').trim();
+                btn.title       = 'Seguir fotógrafo';
+              }
+              btn.disabled = false;
+            }
+          } catch (err) {
+            console.error('Error al actualizar seguimiento:', err);
+            if (btn) btn.disabled = false;
+          }
         });
       });
     });
