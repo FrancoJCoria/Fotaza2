@@ -1,45 +1,143 @@
-import { User } from '../models/index.js';
+import { User, Publication, Image, Rating } from '../models/index.js';
 import sequelize from '../models/config.js';
 
-export const toggleFollow = async (req, res) => {
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPER INTERNO: calcula promedio de ratings para el perfil
+// ─────────────────────────────────────────────────────────────────────────────
+function calcularPromedio(images) {
+  if (!images || images.length === 0) return { promedio: '0.0', totalVotos: 0 };
+  let suma = 0, total = 0;
+  images.forEach(img => {
+    if (Array.isArray(img.ratings)) {
+      img.ratings.forEach(r => { total++; suma += Number(r.score) || 0; });
+    }
+  });
+  return { promedio: total > 0 ? (suma / total).toFixed(1) : '0.0', totalVotos: total };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PROFILE: Vista del perfil público de un fotógrafo
+// Ruta: GET /profile/:username
+// ─────────────────────────────────────────────────────────────────────────────
+export const getProfile = async (req, res) => {
   try {
-    const { userId } = req.params; // ID del usuario al que se quiere seguir/dejar de seguir
-    const targetUserId = parseInt(userId);
-    
-    // Capturamos el usuario logueado en la sesión actual
-    const currentUserId = req.session?.user?.id; 
+    const { username }  = req.params;
+    const currentUser   = req.session?.user || null;
 
-    // REGLA DEL TPI: Un usuario no puede seguirse a sí mismo
+    // Cargar el usuario del perfil con sus contadores M:N de seguidores/seguidos
+    const profileUser = await User.findOne({
+      where: { username },
+      include: [
+        { model: User, as: 'followers', attributes: ['id'] },
+        { model: User, as: 'following', attributes: ['id'] }
+      ]
+    });
+
+    if (!profileUser) {
+      return res.status(404).render('404', { message: 'El fotógrafo que buscás no existe.' });
+    }
+
+    // Publicaciones activas del perfil con imágenes y ratings
+    const publications = await Publication.findAll({
+      where:   { user_id: profileUser.id, status: 'active' },
+      include: [
+        {
+          model:   Image,
+          as:      'images',
+          include: [{ model: Rating, as: 'ratings', required: false }]
+        }
+      ],
+      order: [['id', 'DESC']]
+    });
+
+    // ¿El usuario logueado ya sigue a este perfil?
+    let isFollowing = false;
+    if (currentUser && currentUser.id !== profileUser.id) {
+      const me = await User.findByPk(currentUser.id);
+      if (me) isFollowing = await me.hasFollowing(profileUser.id);
+    }
+
+    const profileJson = profileUser.toJSON();
+    const followersCount = profileJson.followers ? profileJson.followers.length : 0;
+    const followingCount = profileJson.following ? profileJson.following.length : 0;
+
+    // Enriquecer publicaciones con promedios calculados
+    const processedPubs = publications.map(pub => {
+      const pubJson = pub.toJSON();
+      const { promedio, totalVotos } = calcularPromedio(pubJson.images);
+      return { ...pubJson, promedio, totalVotos };
+    });
+
+    res.render('profile', {
+      profileUser:    profileJson,
+      publications:   processedPubs,
+      isFollowing,
+      currentUser,
+      followersCount,
+      followingCount
+    });
+
+  } catch (error) {
+    console.error('[-] Error al cargar el perfil:', error);
+    res.status(500).send('Error interno del servidor.');
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TOGGLE FOLLOW: Sigue o deja de seguir a un usuario (M:N)
+// Ruta: POST /follow/:userId
+// ─────────────────────────────────────────────────────────────────────────────
+export const toggleFollow = async (req, res) => {
+  const t = await sequelize.transaction();
+  try {
+    const targetUserId  = parseInt(req.params.userId, 10);
+    const currentUserId = req.session?.user?.id;
+
+    if (!currentUserId) {
+      await t.rollback();
+      return res.status(401).send('Debés iniciar sesión para seguir fotógrafos.');
+    }
+
+    // REGLA TPI: No puede seguirse a sí mismo
     if (currentUserId === targetUserId) {
-      return res.status(400).send('No puedes seguirte a ti mismo.');
+      await t.rollback();
+      return res.status(400).send('No podés seguirte a vos mismo.');
     }
 
-    // Buscamos al usuario que realiza la acción
-    const me = await User.findByPk(currentUserId);
+    const [me, targetUser] = await Promise.all([
+      User.findByPk(currentUserId),
+      User.findByPk(targetUserId)
+    ]);
+
     if (!me) {
-      return res.status(404).send('Usuario de sesión no encontrado.');
+      await t.rollback();
+      return res.status(401).send('Tu sesión es inválida. Volvé a iniciar sesión.');
     }
 
-    // Verificamos si ya lo estamos siguiendo consultando la tabla intermedia
-    // Sequelize provee métodos automáticos como has[Alias] para relaciones N:M
+    if (!targetUser) {
+      await t.rollback();
+      return res.status(404).send('El fotógrafo que intentás seguir no existe.');
+    }
+
+    // Sequelize provee has/add/remove automáticamente para relaciones M:N
     const isFollowing = await me.hasFollowing(targetUserId);
 
     if (isFollowing) {
-      // Si ya lo sigue, lo removemos (Unfollow)
-      await me.removeFollowing(targetUserId);
-      console.log(`[+] Usuario ID ${currentUserId} dejó de seguir a ID ${targetUserId}`);
+      await me.removeFollowing(targetUserId, { transaction: t });
+      console.log(`[+] ID ${currentUserId} dejó de seguir a ID ${targetUserId}`);
     } else {
-      // Si no lo sigue y para EVITAR duplicados, lo añadimos (Follow)
-      await me.addFollowing(targetUserId);
-      console.log(`[+] Usuario ID ${currentUserId} comenzó a seguir a ID ${targetUserId}`);
+      await me.addFollowing(targetUserId, { transaction: t });
+      console.log(`[+] ID ${currentUserId} ahora sigue a ID ${targetUserId}`);
     }
 
-    // Redirigimos al perfil del usuario afectado para refrescar los contadores
-    // Nota: Como tu ruta original de perfil es /profile/:username, puedes redirigir allí
-    res.redirect('back'); // Redirección rápida a la página de donde venía el cliente
+    await t.commit();
+
+    // Redirigir al origen: feed o perfil del fotógrafo
+    res.redirect('back');
 
   } catch (error) {
-    console.error('Error en el sistema de followers:', error);
+    await t.rollback();
+    console.error('[-] Error en el sistema de seguidores:', error);
     res.status(500).send('Error interno al procesar el seguimiento.');
   }
 };
