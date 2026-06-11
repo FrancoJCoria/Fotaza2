@@ -39,8 +39,12 @@ export const login = async (req, res) => {
             });
         }
 
-    
-        req.session.user = user;
+        // Guardamos solo los campos seguros en sesión (nunca el password)
+        req.session.user = {
+            id: user.id,
+            username: user.username,
+            name: user.name
+        };
         res.redirect('/feed');
 
     } catch (err) {
@@ -92,8 +96,7 @@ export const signup = async (req, res) => {
             name: name,
             username: username,
             email: email,
-            password: password, // Nota: Más adelante está bueno encriptarla con bcrypt
-            rol: 'user',        // O el rol por defecto que manejes
+            password: password,
             active: true
         });
 

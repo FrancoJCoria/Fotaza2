@@ -155,6 +155,13 @@ export function initializeAssociations() {
         as: 'publication'
     });
 
+    //Una Imagen tiene muchas Valoraciones directas (1:N) — permite include({ model: Rating, as: 'ratings' })
+    Image.hasMany(Rating, {
+        foreignKey: 'image_id',
+        as: 'ratings',
+        onDelete: 'CASCADE'
+    });
+
     //Una Imagen pertenece a muchos Usuarios que la calificaron (N:M a través de Rating)
     Image.belongsToMany(User, {
         through: Rating,
@@ -248,9 +255,23 @@ export function initializeAssociations() {
     });
 
 
+    // --- ASOCIACIONES DEL MODELO RATING ---
+
+    //Una Valoración pertenece a una Imagen específica (1:N inverso)
+    Rating.belongsTo(Image, {
+        foreignKey: 'image_id',
+        as: 'image'
+    });
+
+    //Una Valoración pertenece al Usuario que la emitió (1:N inverso)
+    Rating.belongsTo(User, {
+        foreignKey: 'user_id',
+        as: 'voter'
+    });
+
     // ---ASOCIACIONES DEL MODELO ROLE ---
     Role.hasMany(User, {foreignKey: 'roleId'});
-    User.belogsTo(Role,{foreignKey: 'roleId'});
+    User.belongsTo(Role,{foreignKey: 'roleId'});
 
     associationsInitialized = true;
 }
@@ -282,5 +303,6 @@ export {
     Message,
     Notification,
     Collection,
-    Tag
+    Tag,
+    Role
 };

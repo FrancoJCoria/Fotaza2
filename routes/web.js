@@ -1,11 +1,17 @@
-import { Router } from 'express'; 
- 
+import { Router } from 'express';
+import { getFeed }       from '../controllers/publication.js';
+import { toggleFollow, getProfile } from '../controllers/user.js';
+import { authMiddleware } from '../middleware/auth.js';
+
 const web = Router();
 
-web.get('/feed', (req, res) => res.render('feed', { publications: []}));
+// ─── Feed principal con buscador unificado (requiere sesión) ─────────────────
+web.get('/feed', authMiddleware, getFeed);
 
-web.get('/profile/:username', (req, res) => res.render('Procesando Usuario...'));
+// ─── Follow / Unfollow (M:N) — requiere sesión ───────────────────────────────
+web.post('/follow/:userId', authMiddleware, toggleFollow);
 
-web.post('/follow/:userId', (req, res) => res.send('Procesando subida...'));
+// ─── Perfil público de un fotógrafo (accesible sin sesión) ───────────────────
+web.get('/profile/:username', getProfile);
 
 export default web;

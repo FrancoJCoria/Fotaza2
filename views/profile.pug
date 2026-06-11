@@ -1,0 +1,65 @@
+extends layout
+
+block content
+  .prf-wrapper
+    .prf-topbar
+      a.prf-back(href="/feed") ← Volver al feed
+
+    //- ── HERO DEL PERFIL ───────────────────────────────────────────────────────
+    .prf-hero
+      .prf-avatar #{profileUser.username ? profileUser.username.charAt(0).toUpperCase() : '?'}
+      .prf-info
+        h1.prf-name #{profileUser.name || profileUser.username}
+        p.prf-username @#{profileUser.username}
+
+        .prf-stats
+          .prf-stat
+            span.prf-stat__value #{followersCount}
+            span.prf-stat__label Seguidores
+          .prf-stat
+            span.prf-stat__value #{followingCount}
+            span.prf-stat__label Siguiendo
+          .prf-stat
+            span.prf-stat__value #{publications.length}
+            span.prf-stat__label Publicaciones
+
+        if currentUser && currentUser.id !== profileUser.id
+          form(action="/follow/" + profileUser.id method="POST")
+            if isFollowing
+              button.btn-follow-hero.btn-follow-hero--unfollow(type="submit") ✓ Siguiendo · Dejar de seguir
+            else
+              button.btn-follow-hero.btn-follow-hero--follow(type="submit") ＋ Seguir fotógrafo
+        else if currentUser && currentUser.id === profileUser.id
+          span.prf-own-label ✦ Este es tu perfil
+
+    //- ── PUBLICACIONES DEL FOTÓGRAFO ─────────────────────────────────────────
+    h2.prf-section-title 📷 Publicaciones de #{profileUser.username}
+
+    if publications && publications.length > 0
+      .prf-grid
+        each pub in publications
+          - var firstImg = pub.images && pub.images.length > 0 ? pub.images[0] : null
+          a.prf-pub-card(href="/publication/" + pub.id)
+            .prf-pub-img-wrap
+              if firstImg
+                img.prf-pub-img(
+                  src=firstImg.url
+                  alt=pub.title
+                  loading="lazy"
+                )
+              else
+                p Sin imagen
+            .prf-pub-body
+              p.prf-pub-title #{pub.title}
+              .prf-pub-meta
+                span.prf-pub-stars
+                  - for (var s = 1; s <= 5; s++)
+                    span(class=s <= Math.round(parseFloat(pub.promedio || '0')) ? 'star star--filled' : 'star') ★
+                  |  #{pub.promedio || '0.0'}
+                span #{pub.totalVotos || 0} votos
+              if pub.images && pub.images.length > 1
+                span.prf-pub-badge 🖼 #{pub.images.length} fotos
+    else
+      .prf-empty
+        .prf-empty__icon 📷
+        p Este fotógrafo aún no tiene publicaciones.

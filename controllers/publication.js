@@ -1,0 +1,469 @@
+import { Publication, Image, User, Tag, Comment, Rating, PublicationReport, Collection } from '../models/index.js';
+import { Op } from 'sequelize';
+import sequelize from '../models/config.js';
+import { uploadManyToCloudinary } from '../helpers/cloudinary.js';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPER INTERNO: calcula promedio y total de votos de un array de imágenes
+// ya deserializado (toJSON). Recorre todos los ratings de todas las imágenes.
+// ─────────────────────────────────────────────────────────────────────────────
+function calcularPromedio(images) {
+  if (!images || images.length === 0) return { promedio: '0.0', totalVotos: 0 };
+
+  let suma  = 0;
+  let total = 0;
+
+  images.forEach(img => {
+    if (Array.isArray(img.ratings)) {
+      img.ratings.forEach(r => {
+        total++;
+        suma += Number(r.score) || 0;
+      });
+    }
+  });
+
+  return {
+    promedio:   total > 0 ? (suma / total).toFixed(1) : '0.0',
+    totalVotos: total
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RENDER FORM: Formulario de creación
+// ─────────────────────────────────────────────────────────────────────────────
+export const renderCreateForm = (_req, res) => {
+  res.render('createPublication');
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CREATE: Publicación con múltiples imágenes, Sharp por cada una y Promise.all
+// ─────────────────────────────────────────────────────────────────────────────
+export const createPublication = async (req, res) => {
+  const t = await sequelize.transaction();
+  try {
+    const { title, description, hasCopyright, watermarkText } = req.body;
+    const files = req.files; // array gracias a multer.array()
+
+    if (!files || files.length === 0) {
+      await t.rollback();
+      return res.status(400).send('Debés seleccionar al menos una imagen para publicar.');
+    }
+
+    const userId = req.session?.user?.id;
+    if (!userId) {
+      await t.rollback();
+      return res.status(401).send('Debés iniciar sesión para publicar.');
+    }
+
+    const isProtected = hasCopyright === 'true';
+
+    // 1. Subida en paralelo: Sharp aplica marca de agua a cada buffer individualmente
+    const cloudinaryResults = await uploadManyToCloudinary(files, isProtected, watermarkText);
+
+    // 2. Crear el registro de la publicación
+    const newPub = await Publication.create(
+      { title, description, user_id: userId },
+      { transaction: t }
+    );
+
+    // 3. Crear un registro Image por cada resultado de Cloudinary
+    const imageRecords = cloudinaryResults.map(result => ({
+      url:            result.secure_url,
+      public_id:      result.public_id,
+      licence:        isProtected,
+      publication_id: newPub.id
+    }));
+
+    await Image.bulkCreate(imageRecords, { transaction: t });
+
+    await t.commit();
+    res.redirect('/feed');
+
+  } catch (error) {
+    await t.rollback();
+    console.error('[-] Error al crear publicación:', error);
+    res.status(500).send('Error interno del servidor al procesar la publicación.');
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FEED: Buscador unificado por título/descripción + enriquecimiento completo
+// ─────────────────────────────────────────────────────────────────────────────
+export const getFeed = async (req, res) => {
+  try {
+    const { search }        = req.query;
+    const currentUser       = req.session?.user || null;
+    const currentUserId     = currentUser?.id   || null;
+    const searchTrimmed     = search ? search.trim() : '';
+
+    // Condición WHERE dinámica
+    let whereCondition = { status: 'active' };
+
+    if (searchTrimmed !== '') {
+      whereCondition = {
+        [Op.and]: [
+          { status: 'active' },
+          {
+            [Op.or]: [
+              { title:       { [Op.iLike]: `%${searchTrimmed}%` } },
+              { description: { [Op.iLike]: `%${searchTrimmed}%` } }
+            ]
+          }
+        ]
+      };
+    }
+
+    // Consulta principal con todas las asociaciones necesarias
+    const publications = await Publication.findAll({
+      where: whereCondition,
+      include: [
+        {
+          model: Image,
+          as:    'images',
+          include: [{ model: Rating, as: 'ratings', required: false }]
+        },
+        {
+          model:      User,
+          as:         'author',
+          attributes: ['id', 'username', 'name']
+        },
+        {
+          model:    Tag,
+          as:       'tags',
+          required: false
+        },
+        {
+          model:    Comment,
+          as:       'comments',
+          required: false,
+          include:  [{ model: User, as: 'author', attributes: ['id', 'username'] }]
+        }
+      ],
+      order:    [['id', 'DESC']],
+      subQuery: false
+    });
+
+    // ── Ids de publicaciones guardadas por el usuario ─────────────────────────
+    const savedPublicationIds = new Set();
+    if (currentUserId) {
+      const cols = await Collection.findAll({
+        where:   { user_id: currentUserId },
+        include: [{ model: Publication, as: 'publications', attributes: ['id'] }]
+      });
+      cols.forEach(col => col.publications.forEach(p => savedPublicationIds.add(p.id)));
+    }
+
+    // ── Ids de usuarios que sigo ──────────────────────────────────────────────
+    const followingIds = new Set();
+    if (currentUserId) {
+      const me = await User.findByPk(currentUserId, {
+        include: [{ model: User, as: 'following', attributes: ['id'] }]
+      });
+      if (me?.following) me.following.forEach(u => followingIds.add(u.id));
+    }
+
+    // ── Mis ratings indexados por image_id ────────────────────────────────────
+    const myRatingsByImageId = {};
+    if (currentUserId) {
+      const myRatings = await Rating.findAll({ where: { user_id: currentUserId } });
+      myRatings.forEach(r => { myRatingsByImageId[r.image_id] = r.score; });
+    }
+
+    // ── Enriquecimiento de cada publicación ───────────────────────────────────
+    const processedPubs = publications.map(pub => {
+      const pubJson          = pub.toJSON();
+      const { promedio, totalVotos } = calcularPromedio(pubJson.images);
+      const promedioNum      = parseFloat(promedio);
+      const esDestacada      = promedioNum >= 4.0 && totalVotos >= 2;
+      const isSaved          = savedPublicationIds.has(pubJson.id);
+      const isFollowingAuthor = followingIds.has(pubJson.author?.id);
+      const isOwnPublication = !!(currentUserId && pubJson.author?.id === currentUserId);
+
+      // Voto del usuario sobre la imagen principal
+      const mainImageId = pubJson.images?.[0]?.id ?? null;
+      const myScore     = mainImageId ? (myRatingsByImageId[mainImageId] || 0) : 0;
+
+      return {
+        ...pubJson,
+        promedio,
+        totalVotos,
+        esDestacada,
+        isSaved,
+        isFollowingAuthor,
+        isOwnPublication,
+        myScore
+      };
+    });
+
+    // Destacadas primero, luego el resto cronológico
+    const finalFeed = [
+      ...processedPubs.filter(p => p.esDestacada),
+      ...processedPubs.filter(p => !p.esDestacada)
+    ];
+
+    res.render('feed', {
+      publications: finalFeed,
+      searchQuery:  searchTrimmed,
+      currentUser
+    });
+
+  } catch (error) {
+    console.error('[-] Error en el feed:', error);
+    res.status(500).send('Error interno del servidor en el feed.');
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DETAIL: Detalle completo de una publicación
+// ─────────────────────────────────────────────────────────────────────────────
+export const getPublicationDetail = async (req, res) => {
+  try {
+    const { id }        = req.params;
+    const currentUser   = req.session?.user || null;
+
+    const publication = await Publication.findByPk(id, {
+      include: [
+        {
+          model:   Image,
+          as:      'images',
+          include: [{ model: Rating, as: 'ratings', required: false }]
+        },
+        { model: User,    as: 'author',   attributes: ['id', 'username', 'name'] },
+        { model: Tag,     as: 'tags' },
+        {
+          model:   Comment,
+          as:      'comments',
+          include: [{ model: User, as: 'author', attributes: ['id', 'username'] }]
+        }
+      ],
+      order: [[{ model: Comment, as: 'comments' }, 'id', 'ASC']]
+    });
+
+    if (!publication) {
+      return res.status(404).send('La publicación no existe o fue eliminada.');
+    }
+
+    const pubJson                        = publication.toJSON();
+    const { promedio, totalVotos }       = calcularPromedio(pubJson.images);
+
+    // Voto del usuario sobre la imagen principal
+    let myScore = 0;
+    if (currentUser && pubJson.images?.length > 0) {
+      const myRating = await Rating.findOne({
+        where: { user_id: currentUser.id, image_id: pubJson.images[0].id }
+      });
+      myScore = myRating ? myRating.score : 0;
+    }
+
+    // ¿El currentUser ya sigue al autor?
+    let isFollowingAuthor = false;
+    if (currentUser && pubJson.author && currentUser.id !== pubJson.author.id) {
+      const me = await User.findByPk(currentUser.id);
+      if (me) isFollowingAuthor = await me.hasFollowing(pubJson.author.id);
+    }
+
+    res.render('publicationDetail', {
+      pub: { ...pubJson, promedio, totalVotos, myScore, isFollowingAuthor },
+      currentUser
+    });
+
+  } catch (error) {
+    console.error('[-] Error al cargar el detalle:', error);
+    res.status(500).send('Error interno del servidor.');
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COMMENT: Agrega comentario in-place (redirige a feed o detalle)
+// ─────────────────────────────────────────────────────────────────────────────
+export const addComment = async (req, res) => {
+  try {
+    const { id }                  = req.params;
+    const { content, redirectTo } = req.body;
+
+    if (!content || content.trim() === '') {
+      return res.status(400).send('El comentario no puede estar vacío.');
+    }
+
+    const userId = req.session?.user?.id;
+    if (!userId) return res.status(401).send('Debés iniciar sesión para comentar.');
+
+    const pub = await Publication.findByPk(id, { attributes: ['id', 'active_comments'] });
+    if (!pub) return res.status(404).send('Publicación no encontrada.');
+
+    if (!pub.active_comments) {
+      return res.status(403).send('Los comentarios están deshabilitados en esta publicación.');
+    }
+
+    await Comment.create({
+      content:        content.trim(),
+      user_id:        userId,
+      publication_id: parseInt(id, 10)
+    });
+
+    const dest = redirectTo === 'detail' ? `/publication/${id}` : '/feed';
+    res.redirect(dest);
+
+  } catch (error) {
+    console.error('[-] Error al guardar el comentario:', error);
+    res.status(500).send('Error interno al procesar el comentario.');
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RATE: Valoración 1-5 con upsert (evita duplicados por usuario + imagen)
+// ─────────────────────────────────────────────────────────────────────────────
+export const rateImage = async (req, res) => {
+  try {
+    const { id }                  = req.params;
+    const { score, redirectTo }   = req.body;
+    const ratingScore             = parseInt(score, 10);
+
+    if (isNaN(ratingScore) || ratingScore < 1 || ratingScore > 5) {
+      return res.status(400).send('La valoración debe ser un número entero entre 1 y 5.');
+    }
+
+    const userId = req.session?.user?.id;
+    if (!userId) return res.status(401).send('Debés iniciar sesión para valorar.');
+
+    const publication = await Publication.findByPk(id, {
+      include: [{ model: Image, as: 'images', attributes: ['id'] }]
+    });
+
+    if (!publication) return res.status(404).send('Publicación no encontrada.');
+
+    if (publication.user_id === userId) {
+      return res.status(403).send('No podés valorar tu propia publicación.');
+    }
+
+    if (!publication.images || publication.images.length === 0) {
+      return res.status(400).send('Esta publicación no tiene imágenes para valorar.');
+    }
+
+    const imageId = publication.images[0].id;
+
+    // UPSERT: crea o actualiza el voto del usuario para esa imagen
+    const [rating, created] = await Rating.findOrCreate({
+      where:    { user_id: userId, image_id: imageId },
+      defaults: { score: ratingScore }
+    });
+
+    if (!created) {
+      rating.score = ratingScore;
+      await rating.save();
+    }
+
+    const dest = redirectTo === 'detail' ? `/publication/${id}` : '/feed';
+    res.redirect(dest);
+
+  } catch (error) {
+    console.error('[-] Error al guardar la valoración:', error);
+    res.status(500).send('Error interno al procesar el voto.');
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INTEREST: Toggle guardar/quitar publicación en colección "Favoritos"
+// ─────────────────────────────────────────────────────────────────────────────
+export const toggleInterest = async (req, res) => {
+  const t = await sequelize.transaction();
+  try {
+    const { id }        = req.params;
+    const { redirectTo } = req.body;
+
+    const userId = req.session?.user?.id;
+    if (!userId) {
+      await t.rollback();
+      return res.status(401).send('Debés iniciar sesión para guardar publicaciones.');
+    }
+
+    const publication = await Publication.findByPk(id);
+    if (!publication) {
+      await t.rollback();
+      return res.status(404).send('Publicación no encontrada.');
+    }
+
+    const [favCollection] = await Collection.findOrCreate({
+      where:       { user_id: userId, type: 'favorites' },
+      defaults:    { title: 'Mis Favoritos', user_id: userId, type: 'favorites', status: 'private' },
+      transaction: t
+    });
+
+    const alreadySaved = await favCollection.hasPublication(publication, { transaction: t });
+
+    if (alreadySaved) {
+      await favCollection.removePublication(publication, { transaction: t });
+    } else {
+      await favCollection.addPublication(publication, { transaction: t });
+    }
+
+    await t.commit();
+
+    const dest = redirectTo === 'detail' ? `/publication/${id}` : '/feed';
+    res.redirect(dest);
+
+  } catch (error) {
+    await t.rollback();
+    console.error('[-] Error al gestionar el interés:', error);
+    res.status(500).send('Error interno al procesar la acción.');
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// REPORT: Denuncia de publicación — un reporte por usuario, revisión auto ≥5
+// El modelo PublicationReport tiene reason ENUM y campo description obligatorio.
+// ─────────────────────────────────────────────────────────────────────────────
+export const reportPublication = async (req, res) => {
+  try {
+    const { id }                       = req.params;
+    const { reason, redirectTo }       = req.body;
+
+    // Valores válidos del ENUM del modelo PublicationReport
+    const validReasons = ['copyright', 'inappropiate_content', 'spam', 'other'];
+    if (!reason || !validReasons.includes(reason)) {
+      return res.status(400).send('Debés seleccionar un motivo válido para la denuncia.');
+    }
+
+    const userId = req.session?.user?.id;
+    if (!userId) return res.status(401).send('Debés iniciar sesión para denunciar.');
+
+    const publication = await Publication.findByPk(id);
+    if (!publication) return res.status(404).send('Publicación no encontrada.');
+
+    // Evitar reporte duplicado del mismo usuario sobre la misma publicación
+    const existingReport = await PublicationReport.findOne({
+      where: { publication_id: id, user_id: userId }
+    });
+
+    if (!existingReport) {
+      // description es obligatorio en el modelo, usamos el label del reason
+      const descriptionMap = {
+        copyright:            'Violación de derechos de autor',
+        inappropiate_content: 'Contenido inapropiado',
+        spam:                 'Spam o publicidad',
+        other:                'Otro motivo'
+      };
+
+      await PublicationReport.create({
+        reason,
+        description:    descriptionMap[reason],
+        publication_id: parseInt(id, 10),
+        user_id:        userId
+      });
+
+      // Revisión automática al llegar a 5 reportes
+      const totalReports = await PublicationReport.count({ where: { publication_id: id } });
+      if (totalReports >= 5) {
+        await publication.update({ status: 'under_review' });
+        console.log(`[!] Publicación ID ${id} → under_review (${totalReports} reportes).`);
+      }
+    }
+
+    const dest = redirectTo === 'detail' ? `/publication/${id}` : '/feed';
+    res.redirect(dest);
+
+  } catch (error) {
+    console.error('[-] Error al guardar la denuncia:', error);
+    res.status(500).send('Error interno al procesar la denuncia.');
+  }
+};
