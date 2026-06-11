@@ -1,73 +1,69 @@
-//Importaciones
+// Importaciones
+import 'dotenv/config';
 import express from 'express';
 import session from 'express-session';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import sequelize from './models/config.js';
 import authRouter from './routes/auth.js';
 import publicationRouter from './routes/publication.js';
 import webRouter from './routes/web.js';
-import {User, Tag, Rating, Publication, PublicationReport, Notification, Message, Image, CommentReport, Comment, Collection, Role} from './models/index.js';
-import { connectDatabase} from './models/index.js';
+import { connectDatabase } from './models/index.js';
 
-//Configuracion de rutas
+// Configuración de rutas
 const __dirname = import.meta.dirname;
 
 const app = express();
-const PORT = process.env.PORT;
+const PORT = process.env.PORT || 3000;
 
-//Motor de plantillas
-app.set("views", path.join(__dirname, "views"));
-app.set("view engine", "pug");
+// Motor de plantillas Pug
+app.set('views', path.join(__dirname, 'views'));
+app.set('view engine', 'pug');
 
-//Middlewares 
-app.use(express.static('public'));
+// Archivos estáticos
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Parseo de cuerpos de solicitud
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Sesiones en memoria (sin persistencia en BD — simplifica el deploy)
 app.use(session({
-  secret: process.env.SESSION_KEY,
+  secret: process.env.SESSION_KEY || 'fotaza2-secret-fallback',
   resave: false,
   saveUninitialized: false,
   cookie: {
-    secure: false, // produccion cambiar a true
-    maxAge: 24 * 60 * 60 * 1000, // 24h
+    secure: process.env.NODE_ENV === 'production', // true en producción (HTTPS)
+    maxAge: 24 * 60 * 60 * 1000, // 24 horas
     httpOnly: true,
-    sameSite: 'lax', 
-  },
+    sameSite: 'lax'
+  }
 }));
-app.use(express.static(path.join(__dirname, 'public')));
-app.use(express.json());
-app.use((req, res, next)=>{
+
+// ─── Middleware global: inyecta currentUser y currentPath en res.locals ────────
+// Así todas las vistas Pug (incluidas las no protegidas) tienen acceso a la sesión
+app.use((req, res, next) => {
   res.locals.currentPath = req.path;
-  next()
+  res.locals.currentUser = req.session?.user || null;
+  next();
 });
-app.use(express.urlencoded({ extended: true }));
 
-
-
-
-
-app.get("/", (req,res) => {
+// ─── Rutas principales ────────────────────────────────────────────────────────
+app.get('/', (req, res) => {
+  if (req.session?.user) return res.redirect('/feed');
   res.render('auth/login');
- });
+});
 
- app.use('/auth', authRouter);
- app.use('/publication', publicationRouter);
- app.use('/',webRouter);
+app.use('/auth', authRouter);
+app.use('/publication', publicationRouter);
+app.use('/', webRouter);
 
-
-
-//Conexion a BD
+// ─── Conexión a BD e inicio del servidor ──────────────────────────────────────
 connectDatabase()
   .then(() => {
-    app.listen(PORT, (err) => {
-      if(err) {
-        console.error('[+] Error al iniciar el servidor:', err);
-        return;
-      }
+    app.listen(PORT, () => {
       console.log(`[+] Servidor escuchando en el puerto ${PORT}`);
     });
   })
   .catch((err) => {
-    console.error('[+] Error sincronizando con bd:', err)
-  })
-
-
+    console.error('[+] Error sincronizando con bd:', err);
+    process.exit(1);
+  });
