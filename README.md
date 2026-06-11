@@ -65,7 +65,7 @@ npm run db:init
 ### 5. Iniciar la aplicación
  
 ```bash
-npm run dev
+npm start
 ```
  
 La aplicación quedará disponible en: **http://localhost:3000**
