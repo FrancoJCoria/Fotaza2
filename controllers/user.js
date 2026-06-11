@@ -86,21 +86,26 @@ export const getProfile = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // TOGGLE FOLLOW: Sigue o deja de seguir a un usuario (M:N)
 // Ruta: POST /follow/:userId
+// Responde con JSON { isFollowing, followersCount } si la petición es AJAX
+// (header X-Requested-With: XMLHttpRequest). Si no, redirige con res.redirect('back').
 // ─────────────────────────────────────────────────────────────────────────────
 export const toggleFollow = async (req, res) => {
   const t = await sequelize.transaction();
   try {
     const targetUserId  = parseInt(req.params.userId, 10);
     const currentUserId = req.session?.user?.id;
+    const isAjax        = req.headers['x-requested-with'] === 'XMLHttpRequest';
 
     if (!currentUserId) {
       await t.rollback();
+      if (isAjax) return res.status(401).json({ error: 'Sesión requerida.' });
       return res.status(401).send('Debés iniciar sesión para seguir fotógrafos.');
     }
 
     // REGLA TPI: No puede seguirse a sí mismo
     if (currentUserId === targetUserId) {
       await t.rollback();
+      if (isAjax) return res.status(400).json({ error: 'No podés seguirte a vos mismo.' });
       return res.status(400).send('No podés seguirte a vos mismo.');
     }
 
@@ -111,11 +116,13 @@ export const toggleFollow = async (req, res) => {
 
     if (!me) {
       await t.rollback();
+      if (isAjax) return res.status(401).json({ error: 'Sesión inválida.' });
       return res.status(401).send('Tu sesión es inválida. Volvé a iniciar sesión.');
     }
 
     if (!targetUser) {
       await t.rollback();
+      if (isAjax) return res.status(404).json({ error: 'Usuario no encontrado.' });
       return res.status(404).send('El fotógrafo que intentás seguir no existe.');
     }
 
@@ -132,12 +139,27 @@ export const toggleFollow = async (req, res) => {
 
     await t.commit();
 
-    // Redirigir al origen: feed o perfil del fotógrafo
+    if (isAjax) {
+      // Para el contador actualizado: recargamos los seguidores del targetUser
+      const updatedTarget = await User.findByPk(targetUserId, {
+        include: [{ model: User, as: 'followers', attributes: ['id'] }]
+      });
+      const followersCount = updatedTarget?.followers?.length ?? 0;
+
+      return res.json({
+        isFollowing:   !isFollowing,   // el nuevo estado tras el toggle
+        followersCount
+      });
+    }
+
+    // Fallback para peticiones normales (sin AJAX)
     res.redirect('back');
 
   } catch (error) {
     await t.rollback();
     console.error('[-] Error en el sistema de seguidores:', error);
+    const isAjax = req.headers['x-requested-with'] === 'XMLHttpRequest';
+    if (isAjax) return res.status(500).json({ error: 'Error interno.' });
     res.status(500).send('Error interno al procesar el seguimiento.');
   }
 };
