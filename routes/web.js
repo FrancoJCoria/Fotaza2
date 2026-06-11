@@ -1,15 +1,17 @@
-import { Router } from 'express'; 
-import { uploadMiddleware } from '../helpers/cloudinary.js';
-import { getFeed } from '../controllers/publication.js';
-import { toggleFollow } from '../controllers/user.js';
-import publication from './publication.js'; 
+import { Router } from 'express';
+import { getFeed }       from '../controllers/publication.js';
+import { toggleFollow, getProfile } from '../controllers/user.js';
+import { authMiddleware } from '../middleware/auth.js';
 
 const web = Router();
 
-web.get('/feed', getFeed);
+// ─── Feed principal con buscador unificado (requiere sesión) ─────────────────
+web.get('/feed', authMiddleware, getFeed);
 
-web.post('/follow/:userId', toggleFollow);
+// ─── Follow / Unfollow (M:N) — requiere sesión ───────────────────────────────
+web.post('/follow/:userId', authMiddleware, toggleFollow);
 
-web.use('/publication',publication)
+// ─── Perfil público de un fotógrafo (accesible sin sesión) ───────────────────
+web.get('/profile/:username', getProfile);
 
 export default web;
