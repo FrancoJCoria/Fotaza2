@@ -1,54 +1,115 @@
 extends layout
 
 block content
-  .container.mt-5(style="max-width: 600px;")
-    .card.shadow-sm
-      .card-header.bg-primary.text-white
-        h3.mb-0.text-center 📤 Compartir Nueva Fotografía
-      
-      .card-body
-        form(action="/publication/create" method="POST" enctype="multipart/form-data")
-          
-          .mb-3
-            label.form-label(for="title") Título de la publicación
-            input#title.form-control(type="text" name="title" placeholder="Ej: Atardecer dorado" required)
-          
-          .mb-3
-            label.form-label(for="description") Descripción (Opcional)
-            textarea#description.form-control(name="description" rows="3" placeholder="Cuéntanos un poco...")
-          
-          .mb-4
-            label.form-label(for="image") Seleccionar Imagen
-            input#image.form-control(type="file" name="image" accept="image/*" required)
-          
-          // --- NUEVO MODULO DE LICENCIA Y MARCA DE AGUA (SWITCH) ---
-          .card.bg-light.p-3.mb-4.border
-            .form-check.form-switch
-              input#copyrightSwitch.form-check-input(type="checkbox" name="hasCopyright" value="true" onchange="toggleWatermarkInput()")
-              label.form-check-label.fw-bold(for="copyrightSwitch") 🔒 Proteger con Copyright
-            
-            // Este campo arranca oculto y se muestra solo si activan el switch
-            #watermarkGroup.mt-3(style="display: none;")
-              label.form-label.small.text-muted(for="watermarkText") Texto personalizado de la Marca de Agua:
-              input#watermarkText.form-control.form-control-sm(type="text" name="watermarkText" placeholder="Ej: Propiedad de Franco Coria")
-          
-          .d-grid.gap-2
-            button.btn.btn-success.btn-lg(type="submit") 🚀 Publicar en Fotaza
-            a.btn.btn-outline-secondary(href="/feed") Cancelar
+  .cp-wrapper
+    a.cp-back(href="/feed") ← Volver al feed
 
-  // Pequeño script en el cliente para mostrar/ocultar el cuadro de texto al cambiar el switch
+    .cp-card
+      .cp-card__header
+        h1 📤 Compartir nueva fotografía
+
+      .cp-card__body
+        form#upload-form(
+          action="/publication/create"
+          method="POST"
+          enctype="multipart/form-data"
+        )
+
+          .cp-field
+            label.cp-label(for="title") Título *
+            input#title.cp-input(
+              type="text"
+              name="title"
+              placeholder="Ej: Atardecer dorado en Mendoza"
+              required
+              maxlength="100"
+            )
+
+          .cp-field
+            label.cp-label(for="description") Descripción (opcional)
+            textarea#description.cp-textarea(
+              name="description"
+              placeholder="Contanos algo sobre esta fotografía..."
+              maxlength="255"
+            )
+
+          .cp-field
+            label.cp-label Imágenes (máx. 5) *
+            .cp-upload-zone
+              input#images-input(
+                type="file"
+                name="images"
+                accept="image/*"
+                multiple
+                required
+              )
+              .cp-upload-zone__icon 🖼️
+              p.cp-upload-zone__text Arrastrá o hacé clic para seleccionar
+              p.cp-upload-zone__hint Podés elegir hasta 5 fotos · JPG, PNG, WEBP · 15 MB máx. por imagen
+            #preview-grid
+
+          .cp-field
+            .cp-toggle-card
+              .cp-switch-row
+                span.cp-switch-label 🔒 Proteger con Copyright
+                label.toggle-switch
+                  input#copyright-switch(
+                    type="checkbox"
+                    name="hasCopyright"
+                    value="true"
+                  )
+                  span.toggle-slider
+              #watermark-group
+                label.cp-label(for="watermarkText") Texto de la marca de agua
+                input#watermarkText.cp-input(
+                  type="text"
+                  name="watermarkText"
+                  placeholder="Ej: © Franco Coria Photography"
+                  maxlength="60"
+                )
+
+          button#submit-btn.cp-submit(type="submit") 🚀 Publicar en Fotaza
+          a.cp-cancel(href="/feed") Cancelar
+
   script.
-    function toggleWatermarkInput() {
-      const switchLic = document.getElementById('copyrightSwitch');
-      const groupLic = document.getElementById('watermarkGroup');
-      const textInput = document.getElementById('watermarkText');
-      
-      if (switchLic.checked) {
-        groupLic.style.display = 'block';
-        textInput.required = true;
-      } else {
-        groupLic.style.display = 'none';
-        textInput.required = false;
-        textInput.value = '';
-      }
-    }
+    (function () {
+      const input     = document.getElementById('images-input');
+      const grid      = document.getElementById('preview-grid');
+      const sw        = document.getElementById('copyright-switch');
+      const wmGroup   = document.getElementById('watermark-group');
+      const wmInput   = document.getElementById('watermarkText');
+      const submitBtn = document.getElementById('submit-btn');
+
+      // Ocultar grupo de marca de agua al inicio
+      wmGroup.style.display = 'none';
+
+      // Vista previa de imágenes seleccionadas
+      input.addEventListener('change', function () {
+        grid.innerHTML = '';
+        const files = Array.from(this.files).slice(0, 5);
+        files.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = e => {
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.alt = file.name;
+            img.style.cssText = 'width:80px;height:80px;object-fit:cover;border-radius:6px;margin:4px;';
+            grid.appendChild(img);
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      // Mostrar/ocultar campo de marca de agua
+      sw.addEventListener('change', function () {
+        wmGroup.style.display = this.checked ? 'block' : 'none';
+        wmInput.required = this.checked;
+        if (!this.checked) wmInput.value = '';
+      });
+
+      // Feedback visual al enviar
+      document.getElementById('upload-form').addEventListener('submit', function () {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '⏳ Procesando y subiendo...';
+      });
+    })();

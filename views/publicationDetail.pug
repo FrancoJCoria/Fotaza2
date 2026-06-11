@@ -1,76 +1,190 @@
 extends layout
 
 block content
-  .container.mt-4(style="max-width: 800px;")
+  .det-wrapper
+    a.det-back(href="/feed") ← Volver al feed
 
-    a.btn.btn-outline-secondary.mb-3(href="/feed") ← Volver al Feed
-    
-    .card.shadow-sm.mb-4
-      .card-body
-        h2= pub.title
-        p.text-muted Por: @#{pub.author ? pub.author.username : 'Anónimo'}
-        
-        if pub.images && pub.images.length > 0
-          img.img-fluid.w-100.mb-3(src=pub.images[0].url, alt=pub.title, style="border-radius: 8px; max-height: 500px; object-fit: contain;")
-        
-        p.lead= pub.description || 'Sin descripción.'
-        
-        if pub.tags && pub.tags.length > 0
-          .mb-3
-            each tag in pub.tags
-              span.badge.bg-secondary.me-1 ##{tag.name}
-              
-        .alert.alert-light.d-flex.justify-content-between.align-items-center.border
-          span Puntuación: 
-            strong ⭐ #{pub.promedio}
-            span.text-muted  (#{pub.totalVotos} votos)
-          
-          if currentUser && pub.author && currentUser.id !== pub.author.id
-            form(action=`/publication/${pub.id}/rate`, method="POST" class="d-inline")
-              .input-group.input-group-sm
-                select.form-select(name="points" style="max-width: 80px;" required)
-                  option(value="5") 5 ⭐
-                  option(value="4") 4 ⭐
-                  option(value="3") 3 ⭐
-                  option(value="2") 2 ⭐
-                  option(value="1") 1 ⭐
-                button.btn.btn-warning(type="submit") Votar
-            
+    //- ── CARRUSEL DE IMÁGENES ─────────────────────────────────────────────────
+    if pub.images && pub.images.length > 0
+      - var totalImgs = pub.images.length
+      .det-carousel#det-carousel
+        .det-track#det-track
+          each img, idx in pub.images
+            .det-slide
+              img(
+                src=img.url
+                alt=pub.title + ' · foto ' + (idx + 1)
+                loading=idx === 0 ? 'eager' : 'lazy'
+              )
+
+        if totalImgs > 1
+          button.det-carousel__btn.det-carousel__btn--prev(
+            type="button"
+            aria-label="Anterior"
+            onclick="detMove(-1)"
+          ) ‹
+          button.det-carousel__btn.det-carousel__btn--next(
+            type="button"
+            aria-label="Siguiente"
+            onclick="detMove(1)"
+          ) ›
+          .det-carousel__dots
+            each img, idx in pub.images
+              button.det-dot(
+                type="button"
+                id="det-dot-" + idx
+                class=idx === 0 ? 'det-dot det-dot--active' : 'det-dot'
+                onclick="detGo(" + idx + ")"
+                aria-label="Foto " + (idx + 1)
+              )
+          span.det-carousel__counter(id="det-counter") 1 / #{totalImgs}
+    else
+      p Sin imagen
+
+    //- ── INFORMACIÓN DE LA PUBLICACIÓN ───────────────────────────────────────
+    .det-card
+      .det-card__header
+        .det-author-info
+          span.det-avatar #{pub.author ? pub.author.username.charAt(0).toUpperCase() : '?'}
+          div
+            a.det-author-name(href="/profile/" + (pub.author ? pub.author.username : '#')) @#{pub.author ? pub.author.username : 'anónimo'}
+            br
+            span.det-author-date #{pub.created_at ? new Date(pub.created_at).toLocaleDateString('es-AR', {day:'2-digit',month:'short',year:'numeric'}) : ''}
+
         if currentUser && pub.author && currentUser.id !== pub.author.id
-          .text-end
-           form(action=`/publication/${pub.id}/report`, method="POST" class="d-inline")
-             .input-group.input-group-sm.justify-content-end
-               select.form-select.form-select-sm(name="reason" style="max-width: 250px;" required)
-                 option(value="" disabled selected) Seleccionar motivo de reporte...
-                 option(value="Contenido Inapropiado / Ofensivo") Contenido Inapropiado / Ofensivo
-                 option(value="Violación de Derechos de Autor (Copyright)") Violación de Derechos de Autor (Copyright)
-                 option(value="Información Falsa o Engañosa") Información Falsa o Engañosa
-                 option(value="Spam o Fraude comercial") Spam o Fraude comercial
-               button.btn.btn-sm.btn-danger(type="submit") ⚠️ Denunciar Publicación
+          form(action="/follow/" + pub.author.id method="POST" style="display:inline")
+            button.btn-follow(
+              type="submit"
+              class=pub.isFollowingAuthor ? 'btn-follow--active' : ''
+            )= pub.isFollowingAuthor ? '✓ Siguiendo' : '＋ Seguir'
 
-    h4.mb-3 💬 Comentarios
-    
-    if pub.comments && pub.comments.length > 0
-      .list-group.mb-3
+      h1.det-title #{pub.title}
+
+      if pub.description
+        p.det-desc #{pub.description}
+
+      if pub.tags && pub.tags.length > 0
+        .det-tags
+          each tag in pub.tags
+            span.det-tag ##{tag.name}
+
+      hr.det-divider
+
+      //- ── VALORACIÓN ──────────────────────────────────────────────────────────
+      .det-rating
+        div
+          span
+            - for (var s = 1; s <= 5; s++)
+              span(class=s <= Math.round(parseFloat(pub.promedio || '0')) ? 'star star--filled' : 'star') ★
+          | &nbsp;
+          strong #{pub.promedio || '0.0'}
+          span  (#{pub.totalVotos || 0} #{pub.totalVotos === 1 ? 'voto' : 'votos'})
+
+        if currentUser && pub.author && currentUser.id !== pub.author.id && pub.images && pub.images.length > 0
+          form.star-form(action="/publication/" + pub.id + "/rate" method="POST")
+            input(type="hidden" name="redirectTo" value="detail")
+            .star-selector
+              - for (var i = 5; i >= 1; i--)
+                - var sid = 'dstar-' + i
+                input.star-input(
+                  type="radio"
+                  name="score"
+                  id=sid
+                  value=i
+                  checked=(pub.myScore === i)
+                )
+                label.star-label(for=sid title=i + (i === 1 ? ' estrella' : ' estrellas')) ★
+            button.btn-rate(type="submit") Votar
+        else if currentUser && pub.author && currentUser.id === pub.author.id
+          p.det-note 🔒 No podés valorar tu propia publicación.
+
+      hr.det-divider
+
+      //- ── ACCIONES: GUARDAR + REPORTAR ────────────────────────────────────────
+      if currentUser && pub.author && currentUser.id !== pub.author.id
+        .det-actions
+          form(action="/publication/" + pub.id + "/interest" method="POST" style="display:inline")
+            input(type="hidden" name="redirectTo" value="detail")
+            button.btn-interest(type="submit") 🔖 Guardar en favoritos
+
+          details
+            summary.btn-report ⚑ Reportar
+            form.report-inline(action="/publication/" + pub.id + "/report" method="POST")
+              input(type="hidden" name="redirectTo" value="detail")
+              select.report-select(name="reason" required)
+                option(value="" disabled selected) Motivo del reporte
+                option(value="copyright")            Violación de copyright
+                option(value="inappropiate_content") Contenido inapropiado
+                option(value="spam")                 Spam o publicidad
+                option(value="other")                Otro motivo
+              button.btn-report-submit(type="submit") Enviar
+
+    //- ── SECCIÓN DE COMENTARIOS ──────────────────────────────────────────────
+    .det-comments-card
+      h2.det-comments-title 💬 Comentarios
+
+      if pub.comments && pub.comments.length > 0
         each comment in pub.comments
-          .list-group-item.list-group-item-action.flex-column.align-items-start
-            .d-flex.w-100.justify-content-between
-              h6.mb-1.text-primary @#{comment.author ? comment.author.username : 'Anónimo'}
-              if currentUser && comment.author && currentUser.id !== comment.user_id
-                button.btn.btn-link.text-danger.p-0.text-decoration-none.small ⚠️ Reportar
-            p.mb-1= comment.content
-    else
-      p.text-muted.id-empty-comments No hay comentarios en esta foto. Sé el primero en comentar.
+          .det-comment-item
+            span.det-comment-avatar= comment.author ? comment.author.username.charAt(0).toUpperCase() : '?'
+            div
+              strong.det-comment-author @#{comment.author ? comment.author.username : 'anónimo'}
+              p.det-comment-text #{comment.content}
+      else
+        p.det-empty-comments No hay comentarios aún. ¡Sé el primero en opinar!
 
-    if currentUser
-      hr
-      h5 Dejar un comentario
-      form(action=`/publication/${pub.id}/comment`, method="POST")
-        .mb-3
-          textarea.form-control(name="content" rows="3" placeholder="Escribe un comentario respetando las normas..." required)
-        button.btn.btn-primary(type="submit") Enviar Comentario
-    else
-      .alert.alert-warning.mt-3
-        | Debes 
-        a(href="/login") iniciar sesión
-        |  para votar o comentar en esta publicación.
+      if currentUser
+        .det-comment-form
+          h3 Dejá tu comentario
+          form(action="/publication/" + pub.id + "/comment" method="POST")
+            input(type="hidden" name="redirectTo" value="detail")
+            .det-comment-row
+              input.det-comment-input(
+                type="text"
+                name="content"
+                placeholder="Escribí tu comentario aquí..."
+                maxlength="255"
+                required
+              )
+              button.det-comment-btn(type="submit") Enviar
+      else
+        .det-login-notice
+          | Debés&nbsp;
+          a(href="/auth/login") iniciar sesión
+          | &nbsp;para comentar, votar o interactuar con esta publicación.
+
+  script.
+    var _detCurrent = 0;
+    var _detTrack   = document.getElementById('det-track');
+
+    function _detApply(index) {
+      if (!_detTrack) return;
+      var slides = _detTrack.querySelectorAll('.det-slide');
+      var total  = slides.length;
+      _detCurrent = Math.max(0, Math.min(index, total - 1));
+      _detTrack.style.transform = 'translateX(-' + (_detCurrent * 100) + '%)';
+      var counter = document.getElementById('det-counter');
+      if (counter) counter.textContent = (_detCurrent + 1) + ' / ' + total;
+      document.querySelectorAll('[id^="det-dot-"]').forEach(function(dot, i) {
+        dot.className = i === _detCurrent ? 'det-dot det-dot--active' : 'det-dot';
+      });
+    }
+
+    function detMove(dir) {
+      if (!_detTrack) return;
+      var total = _detTrack.querySelectorAll('.det-slide').length;
+      _detApply((_detCurrent + dir + total) % total);
+    }
+
+    function detGo(idx) { _detApply(idx); }
+
+    (function () {
+      var el = document.getElementById('det-carousel');
+      if (!el) return;
+      var startX = 0;
+      el.addEventListener('touchstart', function(e) { startX = e.touches[0].clientX; }, { passive: true });
+      el.addEventListener('touchend',   function(e) {
+        var diff = startX - e.changedTouches[0].clientX;
+        if (Math.abs(diff) > 40) detMove(diff > 0 ? 1 : -1);
+      });
+    })();
