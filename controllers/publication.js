@@ -91,57 +91,108 @@ export const createPublication = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 export const getFeed = async (req, res) => {
   try {
-    const { search }        = req.query;
-    const currentUser       = req.session?.user || null;
-    const currentUserId     = currentUser?.id   || null;
-    const searchTrimmed     = search ? search.trim() : '';
+    const { search }    = req.query;
+    const currentUser   = req.session?.user || null;
+    const currentUserId = currentUser?.id   || null;
+    const searchTrimmed = search ? search.trim() : '';
 
-    // Condición WHERE dinámica
-    let whereCondition = { status: 'active' };
+    // Opciones de includes reutilizables en ambas consultas
+    const baseIncludes = [
+      {
+        model: Image,
+        as:    'images',
+        include: [{ model: Rating, as: 'ratings', required: false }]
+      },
+      {
+        model:      User,
+        as:         'author',
+        attributes: ['id', 'username', 'name']
+      },
+      {
+        model:    Tag,
+        as:       'tags',
+        required: false
+      },
+      {
+        model:    Comment,
+        as:       'comments',
+        required: false,
+        include:  [{ model: User, as: 'author', attributes: ['id', 'username'] }]
+      }
+    ];
 
-    if (searchTrimmed !== '') {
-      whereCondition = {
-        [Op.and]: [
-          { status: 'active' },
+    let publications;
+
+    if (searchTrimmed === '') {
+      // Sin búsqueda: todas las publicaciones activas
+      publications = await Publication.findAll({
+        where:    { status: 'active' },
+        include:  baseIncludes,
+        order:    [['id', 'DESC']],
+        subQuery: false
+      });
+    } else {
+      // BÚSQUEDA UNIFICADA: título, descripción y username del autor
+      // Consulta 1: coincidencias en título o descripción
+      const byContent = await Publication.findAll({
+        where: {
+          [Op.and]: [
+            { status: 'active' },
+            {
+              [Op.or]: [
+                { title:       { [Op.iLike]: `%${searchTrimmed}%` } },
+                { description: { [Op.iLike]: `%${searchTrimmed}%` } }
+              ]
+            }
+          ]
+        },
+        include:  baseIncludes,
+        order:    [['id', 'DESC']],
+        subQuery: false
+      });
+
+      // Consulta 2: publicaciones cuyo autor tenga username coincidente
+      const byUsername = await Publication.findAll({
+        where: { status: 'active' },
+        include: [
           {
-            [Op.or]: [
-              { title:       { [Op.iLike]: `%${searchTrimmed}%` } },
-              { description: { [Op.iLike]: `%${searchTrimmed}%` } }
-            ]
+            model: Image,
+            as:    'images',
+            include: [{ model: Rating, as: 'ratings', required: false }]
+          },
+          {
+            model:      User,
+            as:         'author',
+            attributes: ['id', 'username', 'name'],
+            where:      { username: { [Op.iLike]: `%${searchTrimmed}%` } },
+            required:   true
+          },
+          {
+            model:    Tag,
+            as:       'tags',
+            required: false
+          },
+          {
+            model:    Comment,
+            as:       'comments',
+            required: false,
+            include:  [{ model: User, as: 'author', attributes: ['id', 'username'] }]
           }
-        ]
-      };
-    }
+        ],
+        order:    [['id', 'DESC']],
+        subQuery: false
+      });
 
-    // Consulta principal con todas las asociaciones necesarias
-    const publications = await Publication.findAll({
-      where: whereCondition,
-      include: [
-        {
-          model: Image,
-          as:    'images',
-          include: [{ model: Rating, as: 'ratings', required: false }]
-        },
-        {
-          model:      User,
-          as:         'author',
-          attributes: ['id', 'username', 'name']
-        },
-        {
-          model:    Tag,
-          as:       'tags',
-          required: false
-        },
-        {
-          model:    Comment,
-          as:       'comments',
-          required: false,
-          include:  [{ model: User, as: 'author', attributes: ['id', 'username'] }]
+      // Fusionar y deduplicar por id
+      const seenIds = new Set();
+      publications  = [];
+      for (const pub of [...byContent, ...byUsername]) {
+        if (!seenIds.has(pub.id)) {
+          seenIds.add(pub.id);
+          publications.push(pub);
         }
-      ],
-      order:    [['id', 'DESC']],
-      subQuery: false
-    });
+      }
+    }
 
     // ── Ids de publicaciones guardadas por el usuario ─────────────────────────
     const savedPublicationIds = new Set();
