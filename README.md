@@ -85,17 +85,26 @@ La aplicación quedará disponible en: **http://localhost:3000**
 ---
  
 ## 👤 Usuarios de prueba
- 
+
 Una vez inicializada la base de datos con `npm run db:init`, estarán disponibles los siguientes usuarios de prueba para cada rol del sistema:
- 
-| Rol | Email | Contraseña |
-|---|---|---|
-| Administrador / Validador de contenidos | admin@fotaza.com | admin123 |
-| Usuario registrado 1 | usuario1@fotaza.com | usuario123 |
-| Usuario registrado 2 | usuario2@fotaza.com | usuario123 |
-| Usuario registrado 3 | usuario3@fotaza.com | usuario123 |
- 
+
+| Rol | Usuario | Email | Contraseña |
+|---|---|---|---|
+| `validador` (moderador de contenido) | `admin_fotaza` | admin@fotaza.com | admin123 |
+| `user` (usuario registrado) | `sofia_fotos` | usuario1@fotaza.com | usuario123 |
+| `user` (usuario registrado) | `martin_lens` | usuario2@fotaza.com | usuario123 |
+| `user` (usuario registrado) | `luna_click` | usuario3@fotaza.com | usuario123 |
+
 > Los usuarios anónimos (sin registrar) pueden navegar y ver las imágenes públicas sin necesidad de iniciar sesión.
+
+### 📦 Datos de ejemplo incluidos
+
+El seed también carga los siguientes datos para facilitar las pruebas:
+
+- **8 tags** de categorías fotográficas (Paisajes, Arquitectura, Naturaleza, Retratos, Nocturna, Urbano, Animales, Macro)
+- **7 publicaciones** con imágenes de ejemplo, distribuidas entre los 3 usuarios regulares
+- **7 comentarios** en distintas publicaciones
+- Una publicación en estado `under_review` para probar el flujo de moderación del validador
  
 ---
  
