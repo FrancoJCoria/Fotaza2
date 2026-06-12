@@ -18,7 +18,7 @@ publication.get('/create', authMiddleware, renderCreateForm);
 
 // ─── Procesar nueva publicación: múltiples imágenes via multer.array() ────────
 // El campo del <input type="file" multiple name="images"> debe llamarse "images"
-// Limite: máximo 5 imágenes por publicación
+// Límite: máximo 5 imágenes por publicación
 publication.post(
   '/create',
   authMiddleware,
@@ -26,14 +26,16 @@ publication.post(
   createPublication
 );
 
+// ─── Valorar una imagen específica por su ID (entidad independiente) ──────────
+// Ruta: POST /publication/image/:imageId/rate
+// El imageId viene en req.params — la publicación se infiere desde la imagen
+publication.post('/image/:imageId/rate', authMiddleware, rateImage);
+
 // ─── Detalle público de una publicación ──────────────────────────────────────
 publication.get('/:id', getPublicationDetail);
 
 // ─── Agregar comentario in-place (desde el feed o desde el detalle) ───────────
 publication.post('/:id/comment', authMiddleware, addComment);
-
-// ─── Valorar con estrellas 1-5 (upsert, evita votos duplicados) ──────────────
-publication.post('/:id/rate', authMiddleware, rateImage);
 
 // ─── Guardar / quitar de la colección "Favoritos" ────────────────────────────
 publication.post('/:id/interest', authMiddleware, toggleInterest);
