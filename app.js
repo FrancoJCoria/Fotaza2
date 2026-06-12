@@ -12,6 +12,10 @@ import { connectDatabase } from './models/index.js';
 const __dirname = import.meta.dirname;
 
 const app = express();
+
+// Render (y la mayoría de PaaS) usa un proxy reverso:
+// sin esto, req.secure siempre es false y la cookie `secure` nunca se envía
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 
 // Motor de plantillas Pug
@@ -31,10 +35,10 @@ app.use(session({
   resave: false,
   saveUninitialized: false,
   cookie: {
-    secure: process.env.NODE_ENV === 'production', // true en producción (HTTPS)
+    secure: process.env.NODE_ENV === 'production', // true en producción (HTTPS via proxy)
     maxAge: 24 * 60 * 60 * 1000, // 24 horas
     httpOnly: true,
-    sameSite: 'lax'
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
   }
 }));
 
