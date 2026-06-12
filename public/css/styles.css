@@ -326,7 +326,82 @@ button.btn-primary:hover {
 .pub-card__body, .det-card { padding: 25px; }
 .pub-card__header, .det-card__header { display: flex; justify-content: space-between; align-items: center; }
 
-/* Comentarios e Interacciones */
+/* ==========================================================================
+   PANELES DE VALORACIÓN POR IMAGEN
+   Viven fuera del carrusel (overflow:hidden) para ser siempre visibles.
+   JS sincroniza qué panel se muestra según el slide activo.
+   ========================================================================== */
+.pub-card__rating-panels {
+    border-top: 2px solid var(--border-color);
+    background: #fdf9f0;
+}
+
+.rating-panel {
+    display: none;           /* oculto por defecto */
+    padding: 14px 20px;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.rating-panel--active {
+    display: flex;           /* visible cuando es el slide activo */
+}
+
+.rating-panel__img-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+
+.rating-panel__summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.rating-panel__stars { font-size: 1.3rem; display: flex; gap: 2px; }
+
+.rating-panel__numbers { font-size: 0.9rem; color: var(--text-muted); }
+
+.rating-panel__score { font-size: 1.1rem; font-weight: 700; color: var(--bg-dark-coffee); }
+
+.rating-panel__own-note { font-size: 0.85rem; color: var(--text-muted); font-style: italic; }
+
+/* ── Selector de estrellas para votar (orden izquierda → derecha) ─────────
+   El color de cada estrella lo gestiona JS (initStars).
+   No se usa row-reverse ni trucos de sibling CSS.
+   ─────────────────────────────────────────────────────────────────────── */
+.star-form    { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+.star-selector { display: flex; flex-direction: row; gap: 2px; }
+
+.star-input { display: none; }
+
+.star-label {
+    font-size: 1.7rem;
+    color: #cccccc;          /* color base — JS lo sobreescribe */
+    cursor: pointer;
+    transition: color .12s;
+    line-height: 1;
+    user-select: none;
+}
+
+.btn-rate {
+    padding: 7px 18px;
+    background-color: var(--bg-dark-coffee);
+    color: var(--text-light);
+    border: none;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background .15s;
+    white-space: nowrap;
+}
+.btn-rate:hover { background-color: #2b211a; }
+
+
 .pub-card__comments-module, .det-comments-card { background: #fbfaf7; border: 1px solid var(--border-color); padding: 15px; margin-top: 15px; border-radius: 6px; }
 .comment-form__row, .det-comment-row { display: flex; gap: 10px; margin-top: 10px; }
 .comment-form__input, .det-comment-input { flex: 1; padding: 8px; border: 1px solid var(--border-color); }
@@ -344,11 +419,6 @@ button.btn-primary:hover {
     display: flex;
     align-items: center;
     gap: 30px;
-}
-.prf-avatar {
-    width: 90px; height: 90px; background-color: var(--bg-dark-coffee);
-    color: var(--text-light); border-radius: 50%;
-    display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: bold;
 }
 .prf-stats { display: flex; gap: 30px; margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 15px; }
 .prf-stat__value { font-weight: bold; color: var(--bg-dark-coffee); }
