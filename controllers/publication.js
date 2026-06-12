@@ -4,31 +4,6 @@ import sequelize from '../models/config.js';
 import { uploadManyToCloudinary } from '../helpers/cloudinary.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// HELPER INTERNO: calcula promedio y total de votos de un array de imágenes
-// ya deserializado (toJSON). Recorre todos los ratings de todas las imágenes.
-// ─────────────────────────────────────────────────────────────────────────────
-function calcularPromedio(images) {
-  if (!images || images.length === 0) return { promedio: '0.0', totalVotos: 0 };
-
-  let suma  = 0;
-  let total = 0;
-
-  images.forEach(img => {
-    if (Array.isArray(img.ratings)) {
-      img.ratings.forEach(r => {
-        total++;
-        suma += Number(r.score) || 0;
-      });
-    }
-  });
-
-  return {
-    promedio:   total > 0 ? (suma / total).toFixed(1) : '0.0',
-    totalVotos: total
-  };
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // RENDER FORM: Formulario de creación
 // ─────────────────────────────────────────────────────────────────────────────
 export const renderCreateForm = (_req, res) => {
@@ -42,7 +17,7 @@ export const createPublication = async (req, res) => {
   const t = await sequelize.transaction();
   try {
     const { title, description, hasCopyright, watermarkText } = req.body;
-    const files = req.files; // array gracias a multer.array()
+    const files = req.files;
 
     if (!files || files.length === 0) {
       await t.rollback();
@@ -57,16 +32,13 @@ export const createPublication = async (req, res) => {
 
     const isProtected = hasCopyright === 'true';
 
-    // 1. Subida en paralelo: Sharp aplica marca de agua a cada buffer individualmente
     const cloudinaryResults = await uploadManyToCloudinary(files, isProtected, watermarkText);
 
-    // 2. Crear el registro de la publicación
     const newPub = await Publication.create(
       { title, description, user_id: userId },
       { transaction: t }
     );
 
-    // 3. Crear un registro Image por cada resultado de Cloudinary
     const imageRecords = cloudinaryResults.map(result => ({
       url:            result.secure_url,
       public_id:      result.public_id,
@@ -87,7 +59,8 @@ export const createPublication = async (req, res) => {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// FEED: Buscador unificado por título/descripción + enriquecimiento completo
+// FEED: Buscador por título + enriquecimiento per-imagen
+// Cada imagen recibe su propio promedio, totalVotos y myScore.
 // ─────────────────────────────────────────────────────────────────────────────
 export const getFeed = async (req, res) => {
   try {
@@ -96,105 +69,41 @@ export const getFeed = async (req, res) => {
     const currentUserId = currentUser?.id   || null;
     const searchTrimmed = search ? search.trim() : '';
 
-    // Opciones de includes reutilizables en ambas consultas
-    const baseIncludes = [
-      {
-        model: Image,
-        as:    'images',
-        include: [{ model: Rating, as: 'ratings', required: false }]
-      },
-      {
-        model:      User,
-        as:         'author',
-        attributes: ['id', 'username', 'name']
-      },
-      {
-        model:    Tag,
-        as:       'tags',
-        required: false
-      },
-      {
-        model:    Comment,
-        as:       'comments',
-        required: false,
-        include:  [{ model: User, as: 'author', attributes: ['id', 'username'] }]
-      }
-    ];
+    const whereCondition = searchTrimmed !== ''
+      ? { status: 'active', title: { [Op.iLike]: `%${searchTrimmed}%` } }
+      : { status: 'active' };
 
-    let publications;
-
-    if (searchTrimmed === '') {
-      // Sin búsqueda: todas las publicaciones activas
-      publications = await Publication.findAll({
-        where:    { status: 'active' },
-        include:  baseIncludes,
-        order:    [['id', 'DESC']],
-        subQuery: false
-      });
-    } else {
-      // BÚSQUEDA UNIFICADA: título, descripción y username del autor
-      // Consulta 1: coincidencias en título o descripción
-      const byContent = await Publication.findAll({
-        where: {
-          [Op.and]: [
-            { status: 'active' },
-            {
-              [Op.or]: [
-                { title:       { [Op.iLike]: `%${searchTrimmed}%` } },
-                { description: { [Op.iLike]: `%${searchTrimmed}%` } }
-              ]
-            }
-          ]
+    // Consulta principal — ratings embebidos en cada imagen para calcularlos en JS
+    const publications = await Publication.findAll({
+      where: whereCondition,
+      include: [
+        {
+          model: Image,
+          as:    'images',
+          include: [{ model: Rating, as: 'ratings', required: false }]
         },
-        include:  baseIncludes,
-        order:    [['id', 'DESC']],
-        subQuery: false
-      });
-
-      // Consulta 2: publicaciones cuyo autor tenga username coincidente
-      const byUsername = await Publication.findAll({
-        where: { status: 'active' },
-        include: [
-          {
-            model: Image,
-            as:    'images',
-            include: [{ model: Rating, as: 'ratings', required: false }]
-          },
-          {
-            model:      User,
-            as:         'author',
-            attributes: ['id', 'username', 'name'],
-            where:      { username: { [Op.iLike]: `%${searchTrimmed}%` } },
-            required:   true
-          },
-          {
-            model:    Tag,
-            as:       'tags',
-            required: false
-          },
-          {
-            model:    Comment,
-            as:       'comments',
-            required: false,
-            include:  [{ model: User, as: 'author', attributes: ['id', 'username'] }]
-          }
-        ],
-        order:    [['id', 'DESC']],
-        subQuery: false
-      });
-
-      // Fusionar y deduplicar por id
-      const seenIds = new Set();
-      publications  = [];
-      for (const pub of [...byContent, ...byUsername]) {
-        if (!seenIds.has(pub.id)) {
-          seenIds.add(pub.id);
-          publications.push(pub);
+        {
+          model:      User,
+          as:         'author',
+          attributes: ['id', 'username', 'name']
+        },
+        {
+          model:    Tag,
+          as:       'tags',
+          required: false
+        },
+        {
+          model:    Comment,
+          as:       'comments',
+          required: false,
+          include:  [{ model: User, as: 'author', attributes: ['id', 'username'] }]
         }
-      }
-    }
+      ],
+      order:    [['id', 'DESC']],
+      subQuery: false
+    });
 
-    // ── Ids de publicaciones guardadas por el usuario ─────────────────────────
+    // ── Publicaciones guardadas por el usuario ────────────────────────────────
     const savedPublicationIds = new Set();
     if (currentUserId) {
       const cols = await Collection.findAll({
@@ -204,7 +113,7 @@ export const getFeed = async (req, res) => {
       cols.forEach(col => col.publications.forEach(p => savedPublicationIds.add(p.id)));
     }
 
-    // ── Ids de usuarios que sigo ──────────────────────────────────────────────
+    // ── Usuarios que sigo ─────────────────────────────────────────────────────
     const followingIds = new Set();
     if (currentUserId) {
       const me = await User.findByPk(currentUserId, {
@@ -220,29 +129,42 @@ export const getFeed = async (req, res) => {
       myRatings.forEach(r => { myRatingsByImageId[r.image_id] = r.score; });
     }
 
-    // ── Enriquecimiento de cada publicación ───────────────────────────────────
+    // ── Enriquecimiento: cada imagen recibe su propio promedio/votos/myScore ──
     const processedPubs = publications.map(pub => {
-      const pubJson          = pub.toJSON();
-      const { promedio, totalVotos } = calcularPromedio(pubJson.images);
-      const promedioNum      = parseFloat(promedio);
-      const esDestacada      = promedioNum >= 4.0 && totalVotos >= 2;
-      const isSaved          = savedPublicationIds.has(pubJson.id);
+      const pubJson           = pub.toJSON();
+      const isSaved           = savedPublicationIds.has(pubJson.id);
       const isFollowingAuthor = followingIds.has(pubJson.author?.id);
-      const isOwnPublication = !!(currentUserId && pubJson.author?.id === currentUserId);
+      const isOwnPublication  = !!(currentUserId && pubJson.author?.id === currentUserId);
 
-      // Voto del usuario sobre la imagen principal
-      const mainImageId = pubJson.images?.[0]?.id ?? null;
-      const myScore     = mainImageId ? (myRatingsByImageId[mainImageId] || 0) : 0;
+      let maxPromedio = 0;
+      let maxVotos    = 0;
+
+      const enrichedImages = (pubJson.images || []).map(img => {
+        // Calcular promedio y total directamente desde los ratings embebidos
+        const ratings    = Array.isArray(img.ratings) ? img.ratings : [];
+        const totalVotos = ratings.length;
+        const promedio   = totalVotos > 0
+          ? (ratings.reduce((acc, r) => acc + (Number(r.score) || 0), 0) / totalVotos).toFixed(1)
+          : '0.0';
+        const myScore    = myRatingsByImageId[img.id] || 0;
+        const pNum       = parseFloat(promedio);
+
+        if (pNum > maxPromedio) maxPromedio = pNum;
+        if (totalVotos > maxVotos) maxVotos = totalVotos;
+
+        return { ...img, promedio, totalVotos, myScore };
+      });
+
+      // Publicación "destacada" si al menos una imagen tiene promedio ≥ 4.0 con ≥ 2 votos
+      const esDestacada = maxPromedio >= 4.0 && maxVotos >= 2;
 
       return {
         ...pubJson,
-        promedio,
-        totalVotos,
+        images: enrichedImages,
         esDestacada,
         isSaved,
         isFollowingAuthor,
-        isOwnPublication,
-        myScore
+        isOwnPublication
       };
     });
 
@@ -265,12 +187,12 @@ export const getFeed = async (req, res) => {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// DETAIL: Detalle completo de una publicación
+// DETAIL: Detalle completo de una publicación con imágenes enriquecidas
 // ─────────────────────────────────────────────────────────────────────────────
 export const getPublicationDetail = async (req, res) => {
   try {
-    const { id }        = req.params;
-    const currentUser   = req.session?.user || null;
+    const { id }      = req.params;
+    const currentUser = req.session?.user || null;
 
     const publication = await Publication.findByPk(id, {
       include: [
@@ -294,19 +216,34 @@ export const getPublicationDetail = async (req, res) => {
       return res.status(404).send('La publicación no existe o fue eliminada.');
     }
 
-    const pubJson                        = publication.toJSON();
-    const { promedio, totalVotos }       = calcularPromedio(pubJson.images);
+    const pubJson = publication.toJSON();
 
-    // Voto del usuario sobre la imagen principal
-    let myScore = 0;
-    if (currentUser && pubJson.images?.length > 0) {
-      const myRating = await Rating.findOne({
-        where: { user_id: currentUser.id, image_id: pubJson.images[0].id }
-      });
-      myScore = myRating ? myRating.score : 0;
+    // ── Mis ratings indexados por image_id ────────────────────────────────────
+    const myRatingsByImageId = {};
+    if (currentUser) {
+      const myRatings = await Rating.findAll({ where: { user_id: currentUser.id } });
+      myRatings.forEach(r => { myRatingsByImageId[r.image_id] = r.score; });
     }
 
-    // ¿El currentUser ya sigue al autor?
+    // ── Enriquecer cada imagen de forma individual e independiente ────────────
+    const enrichedImages = (pubJson.images || []).map(img => {
+      const ratings    = Array.isArray(img.ratings) ? img.ratings : [];
+      const totalVotos = ratings.length;
+      const promedio   = totalVotos > 0
+        ? (ratings.reduce((acc, r) => acc + (Number(r.score) || 0), 0) / totalVotos).toFixed(1)
+        : '0.0';
+      const myScore = myRatingsByImageId[img.id] || 0;
+      return { ...img, promedio, totalVotos, myScore };
+    });
+
+    // Promedio general = promedio de las imágenes que tienen votos
+    const imgsConVotos    = enrichedImages.filter(i => i.totalVotos > 0);
+    const promedioGeneral = imgsConVotos.length > 0
+      ? (imgsConVotos.reduce((s, i) => s + parseFloat(i.promedio), 0) / imgsConVotos.length).toFixed(1)
+      : '0.0';
+    const totalVotosGeneral = enrichedImages.reduce((s, i) => s + i.totalVotos, 0);
+
+    // ¿El usuario logueado sigue al autor?
     let isFollowingAuthor = false;
     if (currentUser && pubJson.author && currentUser.id !== pubJson.author.id) {
       const me = await User.findByPk(currentUser.id);
@@ -314,7 +251,13 @@ export const getPublicationDetail = async (req, res) => {
     }
 
     res.render('publicationDetail', {
-      pub: { ...pubJson, promedio, totalVotos, myScore, isFollowingAuthor },
+      pub: {
+        ...pubJson,
+        images:      enrichedImages,
+        promedio:    promedioGeneral,
+        totalVotos:  totalVotosGeneral,
+        isFollowingAuthor
+      },
       currentUser
     });
 
@@ -362,52 +305,78 @@ export const addComment = async (req, res) => {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// RATE: Valoración 1-5 con upsert (evita duplicados por usuario + imagen)
+// RATE: Valoración 1-5 por imagen individual
+// Ruta: POST /publication/image/:imageId/rate
+// Reglas del TPI:
+//   - El autor NO puede valorar imágenes de su propia publicación.
+//   - Cada usuario solo puede valorar cada imagen UNA sola vez (upsert).
+//   - Cada imagen es una entidad valorizable totalmente independiente.
 // ─────────────────────────────────────────────────────────────────────────────
 export const rateImage = async (req, res) => {
+  const t = await sequelize.transaction();
   try {
-    const { id }                  = req.params;
-    const { score, redirectTo }   = req.body;
-    const ratingScore             = parseInt(score, 10);
+    const { imageId }           = req.params;                 // viene de la URL
+    const { score, redirectTo } = req.body;
+    const ratingScore           = parseInt(score,   10);
+    const imageIdInt            = parseInt(imageId, 10);
 
     if (isNaN(ratingScore) || ratingScore < 1 || ratingScore > 5) {
+      await t.rollback();
       return res.status(400).send('La valoración debe ser un número entero entre 1 y 5.');
     }
 
-    const userId = req.session?.user?.id;
-    if (!userId) return res.status(401).send('Debés iniciar sesión para valorar.');
+    if (isNaN(imageIdInt)) {
+      await t.rollback();
+      return res.status(400).send('ID de imagen inválido.');
+    }
 
-    const publication = await Publication.findByPk(id, {
-      include: [{ model: Image, as: 'images', attributes: ['id'] }]
+    const userId = req.session?.user?.id;
+    if (!userId) {
+      await t.rollback();
+      return res.status(401).send('Debés iniciar sesión para valorar.');
+    }
+
+    // Cargar la imagen con su publicación para verificar autoría
+    const image = await Image.findByPk(imageIdInt, {
+      include: [{
+        model:      Publication,
+        as:         'publication',
+        attributes: ['id', 'user_id']
+      }]
     });
 
-    if (!publication) return res.status(404).send('Publicación no encontrada.');
-
-    if (publication.user_id === userId) {
-      return res.status(403).send('No podés valorar tu propia publicación.');
+    if (!image) {
+      await t.rollback();
+      return res.status(404).send('Imagen no encontrada.');
     }
 
-    if (!publication.images || publication.images.length === 0) {
-      return res.status(400).send('Esta publicación no tiene imágenes para valorar.');
+    // Regla TPI: el autor de la publicación no puede votar sus propias imágenes
+    if (image.publication.user_id === userId) {
+      await t.rollback();
+      return res.status(403).send('No podés valorar imágenes de tu propia publicación.');
     }
 
-    const imageId = publication.images[0].id;
-
-    // UPSERT: crea o actualiza el voto del usuario para esa imagen
+    // Upsert: 1 fila por (user_id, image_id) — cada usuario vota cada imagen una sola vez
     const [rating, created] = await Rating.findOrCreate({
-      where:    { user_id: userId, image_id: imageId },
-      defaults: { score: ratingScore }
+      where:       { user_id: userId, image_id: imageIdInt },
+      defaults:    { score: ratingScore },
+      transaction: t
     });
 
     if (!created) {
       rating.score = ratingScore;
-      await rating.save();
+      await rating.save({ transaction: t });
     }
 
-    const dest = redirectTo === 'detail' ? `/publication/${id}` : '/feed';
+    await t.commit();
+
+    // Redirigir al detalle de la publicación o al feed según corresponda
+    const pubId = image.publication.id;
+    const dest  = redirectTo === 'detail' ? `/publication/${pubId}` : '/feed';
     res.redirect(dest);
 
   } catch (error) {
+    await t.rollback();
     console.error('[-] Error al guardar la valoración:', error);
     res.status(500).send('Error interno al procesar el voto.');
   }
@@ -419,7 +388,7 @@ export const rateImage = async (req, res) => {
 export const toggleInterest = async (req, res) => {
   const t = await sequelize.transaction();
   try {
-    const { id }        = req.params;
+    const { id }         = req.params;
     const { redirectTo } = req.body;
 
     const userId = req.session?.user?.id;
@@ -462,14 +431,12 @@ export const toggleInterest = async (req, res) => {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // REPORT: Denuncia de publicación — un reporte por usuario, revisión auto ≥5
-// El modelo PublicationReport tiene reason ENUM y campo description obligatorio.
 // ─────────────────────────────────────────────────────────────────────────────
 export const reportPublication = async (req, res) => {
   try {
-    const { id }                       = req.params;
-    const { reason, redirectTo }       = req.body;
+    const { id }             = req.params;
+    const { reason, redirectTo } = req.body;
 
-    // Valores válidos del ENUM del modelo PublicationReport
     const validReasons = ['copyright', 'inappropiate_content', 'spam', 'other'];
     if (!reason || !validReasons.includes(reason)) {
       return res.status(400).send('Debés seleccionar un motivo válido para la denuncia.');
@@ -481,13 +448,11 @@ export const reportPublication = async (req, res) => {
     const publication = await Publication.findByPk(id);
     if (!publication) return res.status(404).send('Publicación no encontrada.');
 
-    // Evitar reporte duplicado del mismo usuario sobre la misma publicación
     const existingReport = await PublicationReport.findOne({
       where: { publication_id: id, user_id: userId }
     });
 
     if (!existingReport) {
-      // description es obligatorio en el modelo, usamos el label del reason
       const descriptionMap = {
         copyright:            'Violación de derechos de autor',
         inappropiate_content: 'Contenido inapropiado',
@@ -502,7 +467,6 @@ export const reportPublication = async (req, res) => {
         user_id:        userId
       });
 
-      // Revisión automática al llegar a 5 reportes
       const totalReports = await PublicationReport.count({ where: { publication_id: id } });
       if (totalReports >= 5) {
         await publication.update({ status: 'under_review' });
