@@ -32,15 +32,15 @@ block content
     //- ── Publicaciones ───────────────────────────────────────────────────────
     if publications && publications.length > 0
       each pub in publications
-        - var authorUName     = pub.author.name
-        - var authorName     = pub.author ? pub.author.username : 'anónimo'
-        - var authorId       = pub.author ? pub.author.id : null
-        - var isOwn          = !!(currentUser && authorId === currentUser.id)
-        - var hasImages      = pub.images && pub.images.length > 0
-        - var totalImages    = hasImages ? pub.images.length : 0
-        - var firstImg       = hasImages ? pub.images[0] : null
-        - var carouselId     = 'carousel-' + pub.id
-        - var hasLicence     = firstImg && firstImg.licence
+        - var authorUName  = pub.author ? pub.author.name     : ''
+        - var authorName   = pub.author ? pub.author.username : 'anónimo'
+        - var authorId     = pub.author ? pub.author.id       : null
+        - var isOwn        = !!(currentUser && authorId === currentUser.id)
+        - var hasImages    = pub.images && pub.images.length > 0
+        - var totalImages  = hasImages ? pub.images.length : 0
+        - var firstImg     = hasImages ? pub.images[0] : null
+        - var carouselId   = 'carousel-' + pub.id
+        - var hasLicence   = firstImg && firstImg.licence
 
         article.pub-card(id="pub-" + pub.id)
 
@@ -87,6 +87,66 @@ block content
             else
               p Sin imagen
 
+          //- ── PANELES DE VALORACIÓN — uno por imagen, fuera del carousel ────
+          //- Viven fuera de .pub-card__carousel (que tiene overflow:hidden)
+          //- JS sincroniza cuál panel se muestra al cambiar de slide.
+          if hasImages
+            .pub-card__rating-panels(id=carouselId + '-ratings')
+              each img, idx in pub.images
+                - var imgPromedio   = img.promedio   || '0.0'
+                - var imgTotalVotos = img.totalVotos || 0
+                - var imgMyScore    = img.myScore    || 0
+
+                .rating-panel(
+                  id=carouselId + '-rp-' + idx
+                  class=idx === 0 ? 'rating-panel rating-panel--active' : 'rating-panel'
+                )
+                  //- Etiqueta de imagen solo cuando hay más de una
+                  if totalImages > 1
+                    span.rating-panel__img-label Imagen #{idx + 1} de #{totalImages}
+
+                  //- Promedio visual (estrellas de izquierda a derecha: 1→5)
+                  .rating-panel__summary
+                    .rating-panel__stars
+                      - for (var s = 1; s <= 5; s++)
+                        span(class=s <= Math.round(parseFloat(imgPromedio)) ? 'star star--filled' : 'star') ★
+                    .rating-panel__numbers
+                      strong.rating-panel__score #{imgPromedio}
+                      span.rating-panel__votes  /5 &nbsp;·&nbsp; #{imgTotalVotos} #{imgTotalVotos === 1 ? 'valoración' : 'valoraciones'}
+
+                  //- Formulario de votación: 1 → 2 → 3 → 4 → 5 de izquierda a derecha
+                  //- Condición: usuario logueado y NO es el autor de la publicación
+                  if currentUser && !isOwn
+                    form.star-form(
+                      action="/publication/image/" + img.id + "/rate"
+                      method="POST"
+                    )
+                      input(type="hidden" name="redirectTo" value="feed")
+                      //- Estrellas renderizadas en orden natural 1, 2, 3, 4, 5
+                      //- El JS initStars() maneja hover y selección
+                      .star-selector(data-selected=imgMyScore)
+                        - for (var i = 1; i <= 5; i++)
+                          - var sid = 'star-' + pub.id + '-img-' + img.id + '-' + i
+                          input.star-input(
+                            type="radio"
+                            name="score"
+                            id=sid
+                            value=i
+                            checked=(imgMyScore === i)
+                          )
+                          label.star-label(
+                            for=sid
+                            data-value=i
+                            title=i + (i === 1 ? ' estrella' : ' estrellas')
+                          ) ★
+                      button.btn-rate(type="submit") Votar
+                  else if isOwn
+                    p.rating-panel__own-note 🔒 No podés valorar tu propia publicación.
+                  else
+                    p.rating-panel__own-note
+                      a(href="/auth/login") Iniciá sesión
+                      |  para valorar esta imagen.
+
           //- ── CUERPO DE LA TARJETA ──────────────────────────────────────────
           .pub-card__body
 
@@ -115,36 +175,6 @@ block content
               .pub-card__tags
                 each tag in pub.tags
                   span.pub-card__tag ##{tag.name}
-
-            hr.pub-card__divider
-
-            //- ── MÓDULO DE VALORACIÓN CON ESTRELLAS ────────────────────────
-            .pub-card__rating-module
-              .pub-card__rating-summary
-                span
-                  - for (var s = 1; s <= 5; s++)
-                    span(class=s <= Math.round(parseFloat(pub.promedio || '0')) ? 'star star--filled' : 'star') ★
-                span.pub-card__rating-text
-                  |  #{pub.promedio || '0.0'}
-                  span.pub-card__rating-votes  (#{pub.totalVotos || 0} #{pub.totalVotos === 1 ? 'voto' : 'votos'})
-
-              if currentUser && !isOwn && hasImages
-                form.star-form(action="/publication/" + pub.id + "/rate" method="POST")
-                  input(type="hidden" name="redirectTo" value="feed")
-                  .star-selector
-                    - for (var i = 1; i <= 5; i++)
-                      - var sid = 'star-' + pub.id + '-' + i
-                      input.star-input(
-                        type="radio"
-                        name="score"
-                        id=sid
-                        value=i
-                        checked=(pub.myScore === i)
-                      )
-                      label.star-label(for=sid title=i + (i === 1 ? ' estrella' : ' estrellas')) ★
-                  button.btn-rate(type="submit") Votar
-              else if isOwn
-                p.pub-card__own-note 🔒 No podés valorar tu propia publicación.
 
             hr.pub-card__divider
 
@@ -208,12 +238,52 @@ block content
             | No se encontraron publicaciones para "#{searchQuery}".
           else
             | Aún no hay publicaciones. ¡Sé el primero en compartir!
-        if currentUser
+        if currentUser && !searchQuery
           a.btn-publish(href="/publication/create") ＋ Publicar ahora
 
-  //- ── JAVASCRIPT: CARRUSEL + FOLLOW AJAX (vanilla JS, sin dependencias) ────
+  //- ── JAVASCRIPT ──────────────────────────────────────────────────────────
   script.
-    // ── Carrusel ────────────────────────────────────────────────────────────
+    // ─────────────────────────────────────────────────────────────────────────
+    // ESTRELLAS: hover y selección de izquierda a derecha (1 → 5)
+    // No usa row-reverse ni trucos CSS — JS controla el color directamente.
+    // ─────────────────────────────────────────────────────────────────────────
+    function initStars(selector) {
+      const labels  = Array.from(selector.querySelectorAll('.star-label'));
+      const inputs  = Array.from(selector.querySelectorAll('.star-input'));
+      const saved   = parseInt(selector.dataset.selected || '0', 10);
+
+      // Aplica color a las primeras `count` estrellas (izquierda a derecha)
+      function paint(count) {
+        labels.forEach((lbl, i) => {
+          lbl.style.color = i < count ? '#d4af37' : '#cccccc';
+        });
+      }
+
+      // Estado inicial: mostrar voto ya guardado (si existe)
+      paint(saved);
+
+      // Hover: iluminar hasta la estrella apuntada
+      labels.forEach((lbl, idx) => {
+        lbl.addEventListener('mouseenter', () => paint(idx + 1));
+        lbl.addEventListener('mouseleave', () => {
+          // Al salir del hover restaurar la selección actual del radio
+          const checked = inputs.find(inp => inp.checked);
+          paint(checked ? parseInt(checked.value, 10) : saved);
+        });
+      });
+
+      // Click en radio: fijar la selección
+      inputs.forEach((inp, idx) => {
+        inp.addEventListener('change', () => paint(idx + 1));
+      });
+    }
+
+    // Inicializar todos los selectores de estrellas presentes en la página
+    document.querySelectorAll('.star-selector').forEach(initStars);
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // CARRUSEL
+    // ─────────────────────────────────────────────────────────────────────────
     const _carousels = {};
 
     function _getState(id) {
@@ -234,14 +304,22 @@ block content
       state.total   = total;
 
       track.style.transform = `translateX(-${state.current * 100}%)`;
-
       if (counter) counter.textContent = `${state.current + 1} / ${total}`;
 
+      // Puntos activos
       document.querySelectorAll(`[id^="${id}-dot-"]`).forEach((dot, i) => {
         dot.className = i === state.current
           ? 'carousel__dot carousel__dot--active'
           : 'carousel__dot';
       });
+
+      // ── Sincronizar panel de valoración ──────────────────────────────────
+      const ratingsWrap = document.getElementById(id + '-ratings');
+      if (ratingsWrap) {
+        ratingsWrap.querySelectorAll('.rating-panel').forEach((panel, i) => {
+          panel.classList.toggle('rating-panel--active', i === state.current);
+        });
+      }
     }
 
     function moveCarousel(id, direction) {
@@ -249,52 +327,42 @@ block content
       const track = document.getElementById(id + '-track');
       if (!track) return;
       const total = track.querySelectorAll('.carousel__slide').length;
-      const next  = (state.current + direction + total) % total;
-      _applySlide(id, next);
+      _applySlide(id, (state.current + direction + total) % total);
     }
 
-    function goToSlide(id, index) {
-      _applySlide(id, index);
-    }
+    function goToSlide(id, index) { _applySlide(id, index); }
 
     document.addEventListener('DOMContentLoaded', () => {
-      // ── Swipe táctil en carruseles ─────────────────────────────────────────
+      // Swipe táctil
       document.querySelectorAll('.pub-card__carousel').forEach(wrap => {
         let startX = 0;
-        const id   = wrap.querySelector('.carousel__track')?.id?.replace('-track', '');
+        const id = wrap.querySelector('.carousel__track')?.id?.replace('-track', '');
         if (!id) return;
         wrap.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
-        wrap.addEventListener('touchend',   e => {
+        wrap.addEventListener('touchend', e => {
           const diff = startX - e.changedTouches[0].clientX;
           if (Math.abs(diff) > 40) moveCarousel(id, diff > 0 ? 1 : -1);
         });
       });
 
-      // ── Follow / Unfollow AJAX (sin recarga de página) ────────────────────
-      // Cada form.follow-form se intercepta: se hace fetch, se actualiza el
-      // botón en el DOM y la página no se desplaza ni recarga.
+      // ── Follow / Unfollow AJAX ───────────────────────────────────────────
       document.querySelectorAll('form.follow-form').forEach(form => {
-        form.addEventListener('submit', async function (e) {
+        form.addEventListener('submit', async function(e) {
           e.preventDefault();
           const btn = this.querySelector('button');
           if (btn) btn.disabled = true;
-
           try {
-            const response = await fetch(this.action, {
-              method:  'POST',
+            const res = await fetch(this.action, {
+              method: 'POST',
               headers: { 'X-Requested-With': 'XMLHttpRequest' },
               credentials: 'same-origin'
             });
-
-            if (!response.ok) throw new Error('Error ' + response.status);
-
-            const data = await response.json();
-
+            if (!res.ok) throw new Error('Error ' + res.status);
+            const data = await res.json();
             if (btn) {
               if (data.isFollowing) {
                 btn.textContent = '✓ Siguiendo';
-                btn.className   = btn.className.replace('btn-follow--active', '').trim();
-                btn.className  += ' btn-follow--active';
+                btn.className   = btn.className.replace('btn-follow--active', '').trim() + ' btn-follow--active';
                 btn.title       = 'Dejar de seguir';
               } else {
                 btn.textContent = '＋ Seguir';

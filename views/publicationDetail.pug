@@ -10,12 +10,44 @@ block content
       .det-carousel#det-carousel
         .det-track#det-track
           each img, idx in pub.images
+            - var imgPromedio   = img.promedio   || '0.0'
+            - var imgTotalVotos = img.totalVotos || 0
+            - var imgMyScore    = img.myScore    || 0
+            - var isOwnPub     = !!(currentUser && pub.author && currentUser.id === pub.author.id)
             .det-slide
               img(
                 src=img.url
                 alt=pub.title + ' · foto ' + (idx + 1)
                 loading=idx === 0 ? 'eager' : 'lazy'
               )
+              //- ── Valoración individual de esta imagen ──────────────────
+              .det-img-rating
+                .det-img-rating__summary
+                  - for (var s = 1; s <= 5; s++)
+                    span(class=s <= Math.round(parseFloat(imgPromedio)) ? 'star star--filled' : 'star') ★
+                  span.det-img-rating__text
+                    |  #{imgPromedio}
+                    span.det-img-rating__votes  (#{imgTotalVotos} #{imgTotalVotos === 1 ? 'voto' : 'votos'})
+                if currentUser && !isOwnPub
+                  form.star-form(
+                    action="/publication/image/" + img.id + "/rate"
+                    method="POST"
+                  )
+                    input(type="hidden" name="redirectTo" value="detail")
+                    .star-selector
+                      - for (var i = 1; i <= 5; i++)
+                        - var sid = 'dstar-img-' + img.id + '-' + i
+                        input.star-input(
+                          type="radio"
+                          name="score"
+                          id=sid
+                          value=i
+                          checked=(imgMyScore === i)
+                        )
+                        label.star-label(for=sid title=i + (i === 1 ? ' estrella' : ' estrellas')) ★
+                    button.btn-rate(type="submit") Votar
+                else if isOwnPub
+                  p.det-note 🔒 No podés valorar imágenes de tu propia publicación.
 
         if totalImgs > 1
           button.det-carousel__btn.det-carousel__btn--prev(
@@ -67,36 +99,6 @@ block content
         .det-tags
           each tag in pub.tags
             span.det-tag ##{tag.name}
-
-      hr.det-divider
-
-      //- ── VALORACIÓN ──────────────────────────────────────────────────────────
-      .det-rating
-        div
-          span
-            - for (var s = 1; s <= 5; s++)
-              span(class=s <= Math.round(parseFloat(pub.promedio || '0')) ? 'star star--filled' : 'star') ★
-          | &nbsp;
-          strong #{pub.promedio || '0.0'}
-          span  (#{pub.totalVotos || 0} #{pub.totalVotos === 1 ? 'voto' : 'votos'})
-
-        if currentUser && pub.author && currentUser.id !== pub.author.id && pub.images && pub.images.length > 0
-          form.star-form(action="/publication/" + pub.id + "/rate" method="POST")
-            input(type="hidden" name="redirectTo" value="detail")
-            .star-selector
-              - for (var i = 1; i <= 5; i++)
-                - var sid = 'dstar-' + i
-                input.star-input(
-                  type="radio"
-                  name="score"
-                  id=sid
-                  value=i
-                  checked=(pub.myScore === i)
-                )
-                label.star-label(for=sid title=i + (i === 1 ? ' estrella' : ' estrellas')) ★
-            button.btn-rate(type="submit") Votar
-        else if currentUser && pub.author && currentUser.id === pub.author.id
-          p.det-note 🔒 No podés valorar tu propia publicación.
 
       hr.det-divider
 
