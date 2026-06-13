@@ -230,6 +230,18 @@ button.btn-primary:hover {
     text-decoration: underline;
 }
 
+/* Footer del login — link al video de demo */
+.login-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    text-align: center;
+    padding: 12px 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.35), transparent);
+    z-index: 10;
+}
+
 /* ==========================================================================
    NAVBAR GLOBAL (logout + home)
    ========================================================================== */
