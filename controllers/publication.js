@@ -274,32 +274,57 @@ export const addComment = async (req, res) => {
   try {
     const { id }                  = req.params;
     const { content, redirectTo } = req.body;
+    const isAjax = req.headers['x-requested-with'] === 'XMLHttpRequest';
 
     if (!content || content.trim() === '') {
+      if (isAjax) return res.status(400).json({ error: 'El comentario no puede estar vacío.' });
       return res.status(400).send('El comentario no puede estar vacío.');
     }
 
     const userId = req.session?.user?.id;
-    if (!userId) return res.status(401).send('Debés iniciar sesión para comentar.');
+    if (!userId) {
+      if (isAjax) return res.status(401).json({ error: 'Debés iniciar sesión para comentar.' });
+      return res.status(401).send('Debés iniciar sesión para comentar.');
+    }
 
     const pub = await Publication.findByPk(id, { attributes: ['id', 'active_comments'] });
-    if (!pub) return res.status(404).send('Publicación no encontrada.');
+    if (!pub) {
+      if (isAjax) return res.status(404).json({ error: 'Publicación no encontrada.' });
+      return res.status(404).send('Publicación no encontrada.');
+    }
 
     if (!pub.active_comments) {
+      if (isAjax) return res.status(403).json({ error: 'Los comentarios están deshabilitados en esta publicación.' });
       return res.status(403).send('Los comentarios están deshabilitados en esta publicación.');
     }
 
-    await Comment.create({
+    const newComment = await Comment.create({
       content:        content.trim(),
       user_id:        userId,
       publication_id: parseInt(id, 10)
     });
+
+    if (isAjax) {
+      const full = await Comment.findByPk(newComment.id, {
+        include: [{ model: User, as: 'author', attributes: ['id', 'username'] }]
+      });
+      return res.json({
+        comment: {
+          id:        full.id,
+          content:   full.content,
+          author:    { username: full.author?.username || 'anónimo' },
+          createdAt: full.createdAt
+        }
+      });
+    }
 
     const dest = redirectTo === 'detail' ? `/publication/${id}` : '/feed';
     res.redirect(dest);
 
   } catch (error) {
     console.error('[-] Error al guardar el comentario:', error);
+    const isAjax = req.headers['x-requested-with'] === 'XMLHttpRequest';
+    if (isAjax) return res.status(500).json({ error: 'Error interno al procesar el comentario.' });
     res.status(500).send('Error interno al procesar el comentario.');
   }
 };
@@ -319,20 +344,24 @@ export const rateImage = async (req, res) => {
     const { score, redirectTo } = req.body;
     const ratingScore           = parseInt(score,   10);
     const imageIdInt            = parseInt(imageId, 10);
+    const isAjax                = req.headers['x-requested-with'] === 'XMLHttpRequest';
 
     if (isNaN(ratingScore) || ratingScore < 1 || ratingScore > 5) {
       await t.rollback();
+      if (isAjax) return res.status(400).json({ error: 'La valoración debe ser un número entero entre 1 y 5.' });
       return res.status(400).send('La valoración debe ser un número entero entre 1 y 5.');
     }
 
     if (isNaN(imageIdInt)) {
       await t.rollback();
+      if (isAjax) return res.status(400).json({ error: 'ID de imagen inválido.' });
       return res.status(400).send('ID de imagen inválido.');
     }
 
     const userId = req.session?.user?.id;
     if (!userId) {
       await t.rollback();
+      if (isAjax) return res.status(401).json({ error: 'Debés iniciar sesión para valorar.' });
       return res.status(401).send('Debés iniciar sesión para valorar.');
     }
 
@@ -347,12 +376,14 @@ export const rateImage = async (req, res) => {
 
     if (!image) {
       await t.rollback();
+      if (isAjax) return res.status(404).json({ error: 'Imagen no encontrada.' });
       return res.status(404).send('Imagen no encontrada.');
     }
 
     // Regla TPI: el autor de la publicación no puede votar sus propias imágenes
     if (image.publication.user_id === userId) {
       await t.rollback();
+      if (isAjax) return res.status(403).json({ error: 'No podés valorar imágenes de tu propia publicación.' });
       return res.status(403).send('No podés valorar imágenes de tu propia publicación.');
     }
 
@@ -370,6 +401,20 @@ export const rateImage = async (req, res) => {
 
     await t.commit();
 
+    if (isAjax) {
+      const allRatings = await Rating.findAll({ where: { image_id: imageIdInt } });
+      const totalVotos = allRatings.length;
+      const promedio   = totalVotos > 0
+        ? (allRatings.reduce((acc, r) => acc + r.score, 0) / totalVotos).toFixed(1)
+        : '0.0';
+      return res.json({
+        score:     ratingScore,
+        promedio,
+        totalVotos,
+        myScore:   ratingScore
+      });
+    }
+
     // Redirigir al detalle de la publicación o al feed según corresponda
     const pubId = image.publication.id;
     const dest  = redirectTo === 'detail' ? `/publication/${pubId}` : '/feed';
@@ -378,6 +423,8 @@ export const rateImage = async (req, res) => {
   } catch (error) {
     await t.rollback();
     console.error('[-] Error al guardar la valoración:', error);
+    const isAjax = req.headers['x-requested-with'] === 'XMLHttpRequest';
+    if (isAjax) return res.status(500).json({ error: 'Error interno al procesar el voto.' });
     res.status(500).send('Error interno al procesar el voto.');
   }
 };
