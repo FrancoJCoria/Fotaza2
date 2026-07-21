@@ -184,7 +184,6 @@ block content
                 .comments-list
                   each comment in pub.comments
                     .comment-item
-                      span.comment-item__avatar= comment.author ? comment.author.username.charAt(0).toUpperCase() : '?'
                       .comment-item__body
                         strong.comment-item__author @#{comment.author ? comment.author.username : 'anónimo'}
                         p.comment-item__text #{comment.content}
@@ -241,45 +240,8 @@ block content
 
 
   //- ── JAVASCRIPT ──────────────────────────────────────────────────────────
+  script(src="/js/interactions.js")
   script.
-    // ─────────────────────────────────────────────────────────────────────────
-    // ESTRELLAS: hover y selección de izquierda a derecha (1 → 5)
-    // No usa row-reverse ni trucos CSS — JS controla el color directamente.
-    // ─────────────────────────────────────────────────────────────────────────
-    function initStars(selector) {
-      const labels  = Array.from(selector.querySelectorAll('.star-label'));
-      const inputs  = Array.from(selector.querySelectorAll('.star-input'));
-      const saved   = parseInt(selector.dataset.selected || '0', 10);
-
-      // Aplica color a las primeras `count` estrellas (izquierda a derecha)
-      function paint(count) {
-        labels.forEach((lbl, i) => {
-          lbl.style.color = i < count ? '#d4af37' : '#cccccc';
-        });
-      }
-
-      // Estado inicial: mostrar voto ya guardado (si existe)
-      paint(saved);
-
-      // Hover: iluminar hasta la estrella apuntada
-      labels.forEach((lbl, idx) => {
-        lbl.addEventListener('mouseenter', () => paint(idx + 1));
-        lbl.addEventListener('mouseleave', () => {
-          // Al salir del hover restaurar la selección actual del radio
-          const checked = inputs.find(inp => inp.checked);
-          paint(checked ? parseInt(checked.value, 10) : saved);
-        });
-      });
-
-      // Click en radio: fijar la selección
-      inputs.forEach((inp, idx) => {
-        inp.addEventListener('change', () => paint(idx + 1));
-      });
-    }
-
-    // Inicializar todos los selectores de estrellas presentes en la página
-    document.querySelectorAll('.star-selector').forEach(initStars);
-
     // ─────────────────────────────────────────────────────────────────────────
     // CARRUSEL
     // ─────────────────────────────────────────────────────────────────────────

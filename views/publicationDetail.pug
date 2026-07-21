@@ -34,7 +34,7 @@ block content
                     method="POST"
                   )
                     input(type="hidden" name="redirectTo" value="detail")
-                    .star-selector
+                    .star-selector(data-selected=imgMyScore)
                       - for (var i = 1; i <= 5; i++)
                         - var sid = 'dstar-img-' + img.id + '-' + i
                         input.star-input(
@@ -128,7 +128,6 @@ block content
       if pub.comments && pub.comments.length > 0
         each comment in pub.comments
           .det-comment-item
-            span.det-comment-avatar= comment.author ? comment.author.username.charAt(0).toUpperCase() : '?'
             div
               strong.det-comment-author @#{comment.author ? comment.author.username : 'anónimo'}
               p.det-comment-text #{comment.content}
@@ -155,6 +154,7 @@ block content
           a(href="/auth/login") iniciar sesión
           | &nbsp;para comentar, votar o interactuar con esta publicación.
 
+  script(src="/js/interactions.js")
   script.
     var _detCurrent = 0;
     var _detTrack   = document.getElementById('det-track');
