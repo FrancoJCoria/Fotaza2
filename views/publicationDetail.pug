@@ -47,7 +47,7 @@ block content
                         label.star-label(for=sid title=i + (i === 1 ? ' estrella' : ' estrellas')) ★
                     button.btn-rate(type="submit") Votar
                 else if isOwnPub
-                  p.det-note 🔒 No podés valorar imágenes de tu propia publicación.
+                  p.det-note  No podés valorar imágenes de tu propia publicación.
 
         if totalImgs > 1
           button.det-carousel__btn.det-carousel__btn--prev(
@@ -107,10 +107,10 @@ block content
         .det-actions
           form(action="/publication/" + pub.id + "/interest" method="POST" style="display:inline")
             input(type="hidden" name="redirectTo" value="detail")
-            button.btn-interest(type="submit") 🔖 Guardar en favoritos
+            button.btn-interest(type="submit")  Guardar en favoritos
 
           details
-            summary.btn-report ⚑ Reportar
+            summary.btn-report  Reportar
             form.report-inline(action="/publication/" + pub.id + "/report" method="POST")
               input(type="hidden" name="redirectTo" value="detail")
               select.report-select(name="reason" required)
@@ -123,7 +123,7 @@ block content
 
     //- ── SECCIÓN DE COMENTARIOS ──────────────────────────────────────────────
     .det-comments-card
-      h2.det-comments-title 💬 Comentarios
+      h2.det-comments-title  Comentarios
 
       if pub.comments && pub.comments.length > 0
         each comment in pub.comments

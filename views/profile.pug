@@ -32,7 +32,7 @@ block content
           span.prf-own-label  - Este es tu perfil
 
     //- ── PUBLICACIONES DEL FOTÓGRAFO ─────────────────────────────────────────
-    h2.prf-section-title 📷 Publicaciones de #{profileUser.username}
+    h2.prf-section-title  Publicaciones de #{profileUser.username}
 
     if publications && publications.length > 0
       .prf-grid
@@ -60,7 +60,7 @@ block content
                 span.prf-pub-badge 🖼 #{pub.images.length} fotos
     else
       .prf-empty
-        .prf-empty__icon 📷
+        .prf-empty__icon 
         p Este fotógrafo aún no tiene publicaciones.
 
   //- ── FOLLOW AJAX: permanece en el perfil, actualiza botón y contador ────────

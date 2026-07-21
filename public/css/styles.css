@@ -432,7 +432,7 @@ button.btn-primary:hover {
     align-items: center;
     gap: 30px;
 }
-.prf-stats { display: flex; gap: 30px; margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 15px; }
+.prf-stats { display: flex; gap: 30px; margin-top: 15px; margin-bottom: 10px; border-top: 1px solid var(--border-color); padding-top: 15px; }
 .prf-stat__value { font-weight: bold; color: var(--bg-dark-coffee); }
 
 /* Grilla de fotos de perfil (3 columnas fijas en PC) */

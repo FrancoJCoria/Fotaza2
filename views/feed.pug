@@ -8,7 +8,7 @@ block content
     header.feed-topbar
       .feed-topbar__inner
         form.feed-search(action="/feed" method="GET")
-          span.feed-search__icon 🔍
+          span.feed-search__icon 
           input.feed-search__input(
             type="text"
             name="search"
@@ -23,7 +23,7 @@ block content
     //- ── Encabezado ──────────────────────────────────────────────────────────
     .feed-header
       h1.feed-header__title
-        | 📸 Explora la Comunidad
+        |  Explora la Comunidad
       if searchQuery
         p.feed-header__subtitle
           | Resultados para:&nbsp;
@@ -80,7 +80,7 @@ block content
                   | 1 / #{totalImages}
 
               if pub.esDestacada
-                span.pub-card__badge--featured ⭐ Destacada
+                span.pub-card__badge--featured  Destacada
               if hasLicence
                 span.pub-card__badge--licence © Protegida
 
@@ -141,7 +141,7 @@ block content
                           ) ★
                       button.btn-rate(type="submit") Votar
                   else if isOwn
-                    p.rating-panel__own-note 🔒 No podés valorar tu propia publicación.
+                    p.rating-panel__own-note  No podés valorar tu propia publicación.
                   else
                     p.rating-panel__own-note
                       a(href="/auth/login") Iniciá sesión
@@ -188,7 +188,7 @@ block content
                         strong.comment-item__author @#{comment.author ? comment.author.username : 'anónimo'}
                         p.comment-item__text #{comment.content}
               else
-                p.comments-empty 💬 Sé el primero en comentar.
+                p.comments-empty  Sé el primero en comentar.
 
               if currentUser
                 form.comment-form(action="/publication/" + pub.id + "/comment" method="POST")
@@ -212,9 +212,9 @@ block content
                   type="submit"
                   class=pub.isSaved ? 'btn-interest--saved' : ''
                   title=pub.isSaved ? 'Quitar de favoritos' : 'Guardar en favoritos'
-                )= pub.isSaved ? '🔖 Guardada' : '🔖 Guardar'
+                )= pub.isSaved ? ' Guardada' : ' Guardar'
 
-            a.btn-detail(href="/publication/" + pub.id) 🔍 Ver detalle
+            a.btn-detail(href="/publication/" + pub.id)  Ver detalle
 
             if currentUser && !isOwn
               details.report-dropdown
@@ -231,7 +231,7 @@ block content
 
     else
       .feed-empty
-        .feed-empty__icon 🌄
+        .feed-empty__icon 
         p.feed-empty__text
           if searchQuery
             | No se encontraron publicaciones para "#{searchQuery}".
