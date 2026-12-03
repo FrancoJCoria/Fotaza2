@@ -19,4 +19,12 @@ html(lang="es")
           span.app-navbar__user @#{currentUser.username}
           form.app-navbar__logout(action="/auth/logout" method="POST")
             button.btn-logout(type="submit") Cerrar sesión
+    else
+      nav.app-navbar
+        span.app-navbar__brand Fotaza 2
+        .app-navbar__right
+          span.app-navbar__user Modo anónimo
+          a.btn-home(href="/feed") Inicio
+          a.btn-home(href="/auth/login") Ingresar
+          a.btn-home(href="/auth/signup") Registrarse
     block content

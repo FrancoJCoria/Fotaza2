@@ -30,7 +30,12 @@ block content
             input#password.form-input(type="password" name="password" placeholder="••••••••" required)
           
           button.btn-primary(type="submit") Ingresar
-        
+
+        .guest-access
+          p.guest-access__text ¿Solo querés mirar?
+          a.btn-guest(href="/feed") Entrar como anónimo
+          p.guest-access__hint Como anónimo podés explorar el feed, pero no ver publicaciones con licencia.
+
         .signup-redirect
           p ¿No tenés una cuenta todavía?
           a.link-signup(href="/auth/signup") Registrarse ahora

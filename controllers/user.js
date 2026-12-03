@@ -62,8 +62,13 @@ export const getProfile = async (req, res) => {
     const followersCount = profileJson.followers ? profileJson.followers.length : 0;
     const followingCount = profileJson.following ? profileJson.following.length : 0;
 
+    // Los anónimos no ven publicaciones que tengan imágenes con licencia.
+    const visiblePublications = currentUser
+      ? publications
+      : publications.filter(pub => !(pub.images || []).some(img => img.licence === true));
+
     // Enriquecer publicaciones con promedios calculados
-    const processedPubs = publications.map(pub => {
+    const processedPubs = visiblePublications.map(pub => {
       const pubJson = pub.toJSON();
       const { promedio, totalVotos } = calcularPromedio(pubJson.images);
       return { ...pubJson, promedio, totalVotos };

@@ -206,6 +206,43 @@ button.btn-primary:hover {
 }
 
 
+.guest-access {
+    margin-top: 18px;
+    text-align: center;
+}
+
+.guest-access__text {
+    margin-bottom: 8px;
+    color: #8a7667;
+    font-size: 0.9rem;
+}
+
+.btn-guest {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background-color: transparent;
+    color: #604d41;
+    border: 1px solid #604d41;
+    border-radius: 6px;
+    text-align: center;
+    font-weight: 700;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.btn-guest:hover {
+    background-color: #604d41;
+    color: #f7f4eb;
+    text-decoration: none;
+}
+
+.guest-access__hint {
+    margin-top: 8px;
+    color: #8a7667;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
 .signup-redirect {
     margin-top: 25px;
     text-align: center;

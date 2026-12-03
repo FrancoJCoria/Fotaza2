@@ -160,6 +160,23 @@ export const getFeed = async (req, res) => {
       subQuery: false
     });
 
+    // ── Publicaciones con licencia (solo necesarias para el modo anónimo) ─────
+    // Se consulta aparte porque el filtro de búsqueda por licencia recorta las
+    // imágenes incluidas, pero un anónimo no debe ver la publicación completa
+    // si cualquiera de sus imágenes tiene licencia.
+    const licensedPublicationIds = new Set();
+    if (!currentUserId && publications.length > 0) {
+      const licensedRows = await Image.findAll({
+        where: {
+          publication_id: { [Op.in]: publications.map(pub => pub.id) },
+          licence: true
+        },
+        attributes: ['publication_id'],
+        raw: true
+      });
+      licensedRows.forEach(row => licensedPublicationIds.add(row.publication_id));
+    }
+
     // ── Publicaciones guardadas por el usuario ────────────────────────────────
     const savedPublicationIds = new Set();
     if (currentUserId) {
@@ -225,10 +242,15 @@ export const getFeed = async (req, res) => {
       };
     });
 
+    // Los anónimos solo pueden ver publicaciones sin imágenes con licencia.
+    const visiblePubs = currentUserId
+      ? processedPubs
+      : processedPubs.filter(p => !licensedPublicationIds.has(p.id));
+
     // Destacadas primero, luego el resto cronológico
     const finalFeed = [
-      ...processedPubs.filter(p => p.esDestacada),
-      ...processedPubs.filter(p => !p.esDestacada)
+      ...visiblePubs.filter(p => p.esDestacada),
+      ...visiblePubs.filter(p => !p.esDestacada)
     ];
 
     res.render('feed', {
@@ -340,6 +362,11 @@ export const getPublicationDetail = async (req, res) => {
     });
 
     if (!publication) {
+      return res.status(404).send('La publicación no existe o fue eliminada.');
+    }
+
+    // Los anónimos no pueden ver publicaciones que tengan imágenes con licencia.
+    if (!currentUser && (publication.images || []).some(img => img.licence === true)) {
       return res.status(404).send('La publicación no existe o fue eliminada.');
     }
 

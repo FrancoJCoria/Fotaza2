@@ -50,6 +50,8 @@ block content
         p.feed-header__subtitle
           | Resultados para:&nbsp;
           strong "#{searchQuery}"
+      if !currentUser
+        p.feed-header__subtitle Estás navegando como anónimo. Las publicaciones con licencia no se muestran.
 
     //- ── Publicaciones ───────────────────────────────────────────────────────
     if publications && publications.length > 0
