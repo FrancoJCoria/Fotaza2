@@ -99,21 +99,46 @@ psql -d fotaza -f fotaza_backup.sql
 
 ## Usuarios de prueba
 
-| Rol | Usuario | Email | Contraseña |
-|---|---|---|---|
-| Validador | `admin_fotaza` | `admin@fotaza.com` | `admin123` |
-| Usuario | `sofia_fotos` | `usuario1@fotaza.com` | `usuario123` |
-| Usuario | `martin_lens` | `usuario2@fotaza.com` | `usuario123` |
-| Usuario | `luna_click` | `usuario3@fotaza.com` | `usuario123` |
+| Rol | Usuario | Email | Contraseña | Uso sugerido |
+|---|---|---|---|---|
+| Validador | `admin_fotaza` | `admin@fotaza.com` | `admin123` | Dashboard `/moderation` |
+| Usuario | `sofia_fotos` | `usuario1@fotaza.com` | `usuario123` | Feed, publicaciones propias, notificaciones, favoritos, mensajes |
+| Usuario | `martin_lens` | `usuario2@fotaza.com` | `usuario123` | Comentar, valorar, denunciar, seguir |
+| Usuario | `luna_click` | `usuario3@fotaza.com` | `usuario123` | Comentar, valorar, denunciar |
+| Usuario | `camila_lente` | `camila@fotaza.com` | `camila123` | Marca de agua/licencia, denunciar comentario |
+| Usuario | `nico_noche` | `nico@fotaza.com` | `nico1234` | “Me interesa”, mensajes, feed siguiendo |
+| Usuario inactivo | `usuario_inactivo` | `inactivo@fotaza.com` | `inactivo123` | Ejemplo de cuenta inhabilitada por 3 publicaciones bloqueadas |
 
-## Datos de prueba incluidos
+> Los usuarios anónimos pueden ver `/feed`, `/profile/:username` y el detalle de publicaciones activas sin iniciar sesión. Las interacciones requieren login.
 
-- Roles: `validador`, `user`.
-- Usuarios de prueba por rol.
-- Tags/categorías fotográficas.
-- Publicaciones con imágenes, comentarios y valoraciones.
-- Publicación en `under_review` con denuncias pendientes para probar moderación.
-- Seguimientos, favoritos/colecciones, notificaciones y mensajes de ejemplo (en backup SQL).
+## Datos de prueba incluidos por flujo TPI
+
+| Faceta | Datos listos para mostrar |
+|---|---|
+| Auth/roles | Usuario validador + usuarios registrados (tabla de arriba). |
+| Publicaciones multi-imagen y tags | 12 publicaciones, 15 imágenes, 10 tags. Ejemplo multi-imagen: `Atardecer en la montaña`, `Noche en la ciudad`. |
+| Licencia / marca de agua | Imágenes con `licence=true` (`seed/mountain1`, `seed/watermark1`, `seed/night1`). |
+| Comentarios | Comentarios reales en varias publicaciones. `Retrato urbano` tiene `active_comments=false` para mostrar cierre de comentarios. |
+| Denuncia de comentarios | `Comentario denunciado por spam.` en `Paisaje con marca de agua`, con 2 denuncias pendientes. El autor de esa publicación (`camila_lente`) puede ver/borrar en `/publication/8/comment-reports`. |
+| Valoración por imagen | Ratings de varios usuarios/a imagen, sin auto-voto y sin duplicados. Ej: `seed/mountain1` tiene 2 votos. |
+| Denuncia de publicación | `Fauna silvestre` tiene 4 denuncias pendientes y está `under_review`. `Arquitectura moderna` tiene 1 denuncia pendiente. |
+| Moderación | Login con `admin_fotaza` y abrir `/moderation`: aparece `Fauna silvestre` (4 denuncias). Desestimar o dar de baja. |
+| Inhabilitación por 3 bajas | `usuario_inactivo` tiene 3 publicaciones `blocked` y `active=false`. |
+| Favoritos / colecciones | Favoritos privados para varios usuarios; colección privada `Inspiración urbana` de `sofia_fotos` con publicaciones. |
+| Siguiendo | `sofia_fotos` sigue a `martin_lens` y `nico_noche`; abrir `/following` con `sofia_fotos` para ver el feed filtrado. |
+| Notificaciones | `/notifications` de `sofia_fotos` tiene ejemplos de `new_follower`, `new_comment`, `new_rating` e `image_interest`. |
+| Mensajería / “Me interesa” | Conversaciones de `nico_noche` con `sofia_fotos`, y de `martin_lens` con `camila_lente`. Abrir `/messages`. |
+| Búsqueda combinable | `/feed?search=montaña&tag=Naturaleza&license=with&author=sofia` y combinaciones parciales. |
+
+### Guion rápido de demostración
+
+1. Entrar anónimo a `/feed` y detalle de publicación (solo lectura).
+2. Login con `sofia_fotos`.
+3. Ver `/following`, `/collections`, `/notifications`, `/messages`.
+4. En `/feed` combinar filtros: autor `sofia`, tag `Naturaleza`, licencia `Con licencia`.
+5. Abrir `Atardecer en la montaña`: comentar, valorar imagen, guardar en favoritos, “Me interesa”.
+6. Login con `camila_lente`, abrir `/publication/8/comment-reports` para ver denuncias de comentario.
+7. Login con `admin_fotaza`, abrir `/moderation`: revisar `Fauna silvestre` (4 denuncias) y desestimar/dar de baja.
 
 ## Despliegue en servidor real
 
