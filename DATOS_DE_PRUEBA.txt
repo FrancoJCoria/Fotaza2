@@ -1,0 +1,230 @@
+===========================================================
+ FOTAZA 2 - DATOS DE PRUEBA PARA CARGAR
+===========================================================
+
+IMPORTANTE
+----------
+- Las imágenes de ejemplo ya están descargadas en la carpeta:
+    datos_prueba
+- Cada publicación acepta entre 1 y 5 imágenes.
+- Título: máximo 100 caracteres.
+- Descripción: máximo 255 caracteres.
+- Marca de agua: máximo 60 caracteres.
+- Para que la subida funcione, Cloudinary debe estar configurado en el archivo .env.
+- El formulario de publicación NO tiene selector de etiquetas: las etiquetas solo se cargan desde el seed.
+
+
+===========================================================
+ 1) USUARIOS PARA REGISTRAR (opcional)
+===========================================================
+
+Ir a: /auth/signup
+
+USUARIO 1
+  Nombre:          Carolina Méndez
+  Usuario:         caro_shots
+  Email:           caro@fotaza.com
+  Contraseña:      caro1234
+
+USUARIO 2
+  Nombre:          Diego Fernández
+  Usuario:         diego_focus
+  Email:           diego@fotaza.com
+  Contraseña:      diego1234
+
+USUARIO 3
+  Nombre:          Valentina Ruiz
+  Usuario:         valen_lens
+  Email:           valen@fotaza.com
+  Contraseña:      valen1234
+
+
+===========================================================
+ 2) PUBLICACIONES PARA CARGAR
+===========================================================
+
+Ir a: /publication/create (con sesión iniciada)
+
+-----------------------------------------------------------
+PUBLICACIÓN 1
+-----------------------------------------------------------
+Título:
+  Atardecer en los Andes
+
+Descripción:
+  Última luz del día sobre la cordillera. Colores cálidos y cielo despejado.
+
+Imágenes:
+  datos_prueba\01_atardecer_andes.jpg
+  datos_prueba\02_atardecer_andes_2.jpg
+
+Copyright: NO
+Marca de agua: (dejar vacío)
+
+-----------------------------------------------------------
+PUBLICACIÓN 2
+-----------------------------------------------------------
+Título:
+  Calles de Buenos Aires
+
+Descripción:
+  Recorrido por el microcentro porteño: arquitectura, baldosas y vida cotidiana.
+
+Imágenes:
+  datos_prueba\03_calles_bsas.jpg
+  datos_prueba\04_calles_bsas_2.jpg
+
+Copyright: SÍ
+Marca de agua: © Sofía Ramírez Photography
+
+-----------------------------------------------------------
+PUBLICACIÓN 3
+-----------------------------------------------------------
+Título:
+  Bosque de otoño en la Patagonia
+
+Descripción:
+  Tonos ocres y rojos entre los árboles. Una caminata silenciosa en plena temporada.
+
+Imágenes:
+  datos_prueba\05_bosque_otono.jpg
+  datos_prueba\06_bosque_otono_2.jpg
+
+Copyright: NO
+Marca de agua: (dejar vacío)
+
+-----------------------------------------------------------
+PUBLICACIÓN 4
+-----------------------------------------------------------
+Título:
+  Retrato de calle en San Telmo
+
+Descripción:
+  Mirada espontánea en una esquina del barrio. Luz natural y fondo urbano.
+
+Imágenes:
+  datos_prueba\07_retrato_urbano.jpg
+
+Copyright: SÍ
+Marca de agua: © Martín González
+
+-----------------------------------------------------------
+PUBLICACIÓN 5
+-----------------------------------------------------------
+Título:
+  Macro de flor silvestre
+
+Descripción:
+  Detalle de pétalos y texturas con poca profundidad de campo.
+
+Imágenes:
+  datos_prueba\08_flor_macro.jpg
+
+Copyright: NO
+Marca de agua: (dejar vacío)
+
+-----------------------------------------------------------
+PUBLICACIÓN 6
+-----------------------------------------------------------
+Título:
+  Luces de la ciudad
+
+Descripción:
+  Neones, reflejos y movimiento en el centro después de medianoche.
+
+Imágenes:
+  datos_prueba\09_ciudad_noche.jpg
+  datos_prueba\10_ciudad_noche_2.jpg
+
+Copyright: NO
+Marca de agua: (dejar vacío)
+
+-----------------------------------------------------------
+PUBLICACIÓN 7
+-----------------------------------------------------------
+Título:
+  Aves del litoral
+
+Descripción:
+  Fauna silvestre en su hábitat natural. Paciencia y teleobjetivo.
+
+Imágenes:
+  datos_prueba\11_fauna_ave.jpg
+
+Copyright: SÍ
+Marca de agua: © Luna Herrera Fotografía
+
+-----------------------------------------------------------
+PUBLICACIÓN 8
+-----------------------------------------------------------
+Título:
+  Arquitectura moderna
+
+Descripción:
+  Líneas, geometría y contraste de materiales en un edificio contemporáneo.
+
+Imágenes:
+  datos_prueba\12_arquitectura.jpg
+
+Copyright: NO
+Marca de agua: (dejar vacío)
+
+
+===========================================================
+ 3) COMENTARIOS PARA AGREGAR
+===========================================================
+
+Entrar a cada publicación desde el feed y escribir:
+
+En "Atardecer en la montaña":
+  - "Qué colores, parece una pintura."
+  - "Excelente momento capturado."
+
+En "Calles de Buenos Aires":
+  - "Ese rincón tiene mucha historia."
+  - "Me gusta cómo queda la luz en la fachada."
+
+En "Bosque en otoño":
+  - "La paleta de colores es hermosa."
+  - "Dan ganas de caminar por ahí."
+
+En "Retrato urbano":
+  - "Muy natural la expresión."
+  - "El fondo acompaña perfecto."
+
+En "Macro de flora":
+  - "Impresionante el nivel de detalle."
+  - "¿Usaste tubos de extensión?"
+
+En "Noche en la ciudad":
+  - "Las luces quedaron espectaculares."
+  - "Muy buen manejo del ruido."
+
+
+===========================================================
+ 4) BÚSQUEDAS SUGERIDAS EN EL FEED
+===========================================================
+
+  atardecer
+  buenos aires
+  bosque
+  retrato
+  macro
+  ciudad
+  aves
+  arquitectura
+
+
+===========================================================
+ 5) USUARIOS DE PRUEBA YA CREADOS
+===========================================================
+
+  Validador:  admin@fotaza.com    / admin123
+  Usuario:    usuario1@fotaza.com / usuario123
+  Usuario:    usuario2@fotaza.com / usuario123
+  Usuario:    usuario3@fotaza.com / usuario123
+
+
+===========================================================
+ FIN DEL ARCHIVO
+===========================================================

@@ -1,0 +1,457 @@
+
+/* ==========================================================================
+   PALETA RETRO-CAFÉ SIMPLIFICADA PARA ESCRITORIO
+   ========================================================================== */
+:root {
+    --bg-main: #f7f4eb;         /* Fondo hueso general */
+    --bg-card: #faf8f2;         /* Fondo de tarjetas */
+    --bg-dark-coffee: #4a3b32;  /* Marrón café retro */
+    --bg-deep-espresso: #2b211a;/* Fondo oscuro sólido */
+    --text-primary: #2b211a;    /* Texto oscuro */
+    --text-muted: #8a7667;      /* Texto secundario */
+    --text-light: #f7f4eb;      /* Texto claro */
+    --accent-color: #a38a70;    /* Destacados / links */
+    --border-color: #e1d7be;    /* Bordes */
+}
+
+/* Componentes comunes */
+a { color: var(--accent-color); text-decoration: none; font-weight: bold; }
+a:hover { text-decoration: underline; }
+hr { border: 0; border-top: 1px solid var(--border-color); margin: 15px 0; }
+.star { color: #e1d7be; }
+.star--filled { color: #d4af37; }
+
+.btn-publish, .btn-primary, .btn-rate, .btn-follow-hero--follow {
+    background-color: #604d41;
+    color: var(--text-light);
+    border: none;
+    padding: 10px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Georgia, serif;
+}
+
+body {
+    width: 100%;
+    min-height: 100vh;
+    background-color: #f7f4eb;
+    /* overflow: hidden removido — era el culpable del scroll bloqueado en el feed */
+}
+
+
+.landing-container {
+    display: flex;
+    width: 100%;
+    height: 100vh;   /* Solo el contenedor de la landing ocupa toda la pantalla */
+    overflow: hidden; /* El overflow bloqueado va acá, no en body */
+}
+
+
+.brand-section {
+    flex: 1; /* Ocupa todo el espacio de la izquierda */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between; /* Distribuye el logo arriba y el texto/imagen abajo */
+    padding: 60px 8%;
+    background: linear-gradient(135deg, #4a3b32, #2b211a); /* Marrón café retro */
+    color: #f7f4eb;
+}
+
+.logo-container {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.brand-logo {
+    height: 65px;
+    width: auto;
+    object-fit: contain;
+}
+
+.brand-tagline {
+    font-size: 1.4rem;
+    line-height: 1.6;
+    color: #d1c7bd;
+    max-width: 450px;
+    margin-top: auto;
+    margin-bottom: 40px;
+}
+
+
+.login-content-area {
+    width: 600px;
+    background-color: #f6f1e3; 
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center; 
+    align-items: center;    
+    gap: 20px;
+}
+
+.header-container {
+    width: 100%;
+    max-width: 460px; 
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start; 
+    gap: 10px;
+}
+
+.app-main-title {
+    font-size: 3rem;
+    font-weight: 800;
+    color: #4a3b32;
+    margin: 0;
+    letter-spacing: -1px;
+}
+
+
+.login-box {
+    width: 100%;
+    max-width: 460px;
+    background-color: #faf8f2; /* Color hueso limpio */
+    padding: 45px 40px;
+    border-radius: 14px;
+    border: 1px solid #e1d7be;
+    box-shadow: 0 15px 35px rgba(74, 59, 50, 0.15);
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+}
+
+.login-box-title {
+    font-size: 1.4rem;
+    color: #6e5a4f;
+    margin-bottom: 20px;
+    font-weight:700;
+}
+
+.login-box-subtitle {
+    font-size: 0.95rem;
+    color: #8a7667;
+    margin-bottom: 30px;
+}
+
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    font-size: 0.85rem;
+    color: #6e5a4f;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.form-input {
+    padding: 14px 16px;
+    background-color: #ffffff;
+    border: 1px solid #d5cbb2;
+    border-radius: 6px;
+    font-size: 1rem;
+    color: #2b211a;
+    transition: border-color 0.2s;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: #a38a70;
+}
+
+
+button.btn-primary {
+    width: 100%;
+    padding: 16px;
+    background-color: #604d41;
+    color: #f7f4eb;
+    border: none;
+    border-radius: 6px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+button.btn-primary:hover {
+    background-color: #4a3b32;
+}
+
+.error-message {
+    background-color: #f8d7da;
+    color: #721c24;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    margin-bottom: 15px;
+    border: 1px solid #f5c6cb;
+    text-align: center;
+}
+
+
+.signup-redirect {
+    margin-top: 25px;
+    text-align: center;
+    border-top: 1px solid #eaddca;
+    padding-top: 20px;
+}
+
+.signup-redirect p {
+    margin-bottom: 8px;
+    color: #8a7667;
+    font-size: 0.9rem;
+}
+
+.link-signup {
+    color: #a38a70;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+
+.link-signup:hover {
+    text-decoration: underline;
+}
+
+/* Footer del login — link al video de demo */
+.login-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    text-align: center;
+    padding: 12px 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.35), transparent);
+    z-index: 10;
+}
+
+/* ==========================================================================
+   NAVBAR GLOBAL (logout + home)
+   ========================================================================== */
+.app-navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: var(--bg-dark-coffee);
+    color: var(--text-light);
+    padding: 10px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 999;
+}
+.app-navbar__brand  { font-weight: 700; font-size: 1.1rem; color: var(--text-light); }
+.app-navbar__right  { display: flex; align-items: center; gap: 16px; }
+.app-navbar__user   { font-size: 0.9rem; opacity: .8; }
+.btn-home {
+    background: transparent;
+    color: var(--text-light);
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 4px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background .15s;
+}
+.btn-home:hover { background: rgba(255,255,255,.15); text-decoration: none; }
+.btn-logout {
+    background: transparent;
+    color: var(--text-light);
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 4px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background .15s;
+}
+.btn-logout:hover { background: rgba(255,255,255,.15); }
+
+/* ==========================================================================
+   VISTA: FEED & PUBLICACIONES
+   ========================================================================== */
+.feed-wrapper, .det-wrapper, .prf-wrapper {
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+.feed-topbar {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 30px;
+}
+.feed-topbar__inner { display: flex; justify-content: space-between; align-items: center; }
+
+.feed-search { display: flex; background: #ffffff; border: 1px solid var(--border-color); padding: 6px; width: 450px; }
+.feed-search__input { border: none; outline: none; width: 100%; }
+
+/* Tamaño específico requerido para las publicaciones */
+.pub-card, .det-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    width: 700px;
+    margin: 0 auto 40px auto;
+    overflow: hidden;
+}
+
+.pub-card__carousel, .det-carousel {
+    position: relative;
+    width: 100%;
+    height: 450px;
+    background-color: var(--bg-deep-espresso);
+    overflow: hidden;
+}
+.carousel__track, .det-track { display: flex; height: 100%; transition: transform 0.4s; }
+.carousel__slide, .det-slide { min-width: 100%; height: 100%; }
+.carousel__img, .det-slide img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Botones del carrusel */
+.carousel__btn, .det-carousel__btn {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    background: rgba(43, 33, 26, 0.7); color: var(--text-light);
+    border: none; width: 45px; height: 45px; font-size: 1.5rem; cursor: pointer;
+}
+.carousel__btn--prev, .det-carousel__btn--prev { left: 15px; }
+.carousel__btn--next, .det-carousel__btn--next { right: 15px; }
+.carousel__counter, .det-carousel__counter { position: absolute; top: 15px; right: 15px; background: rgba(0,0,0,0.5); color: #fff; padding: 3px 8px; font-size: 0.8rem; }
+
+.pub-card__body, .det-card { padding: 25px; }
+.pub-card__header, .det-card__header { display: flex; justify-content: space-between; align-items: center; }
+
+/* ==========================================================================
+   PANELES DE VALORACIÓN POR IMAGEN
+   Viven fuera del carrusel (overflow:hidden) para ser siempre visibles.
+   JS sincroniza qué panel se muestra según el slide activo.
+   ========================================================================== */
+.pub-card__rating-panels {
+    border-top: 2px solid var(--border-color);
+    background: #fdf9f0;
+}
+
+.rating-panel {
+    display: none;           /* oculto por defecto */
+    padding: 14px 20px;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.rating-panel--active {
+    display: flex;           /* visible cuando es el slide activo */
+}
+
+.rating-panel__img-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+
+.rating-panel__summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.rating-panel__stars { font-size: 1.3rem; display: flex; gap: 2px; }
+
+.rating-panel__numbers { font-size: 0.9rem; color: var(--text-muted); }
+
+.rating-panel__score { font-size: 1.1rem; font-weight: 700; color: var(--bg-dark-coffee); }
+
+.rating-panel__own-note { font-size: 0.85rem; color: var(--text-muted); font-style: italic; }
+
+/* ── Selector de estrellas para votar (orden izquierda → derecha) ─────────
+   El color de cada estrella lo gestiona JS (initStars).
+   No se usa row-reverse ni trucos de sibling CSS.
+   ─────────────────────────────────────────────────────────────────────── */
+.star-form    { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+.star-selector { display: flex; flex-direction: row; gap: 2px; }
+
+.star-input { display: none; }
+
+.star-label {
+    font-size: 1.7rem;
+    color: #cccccc;          /* color base — JS lo sobreescribe */
+    cursor: pointer;
+    transition: color .12s;
+    line-height: 1;
+    user-select: none;
+}
+
+.btn-rate {
+    padding: 7px 18px;
+    background-color: var(--bg-dark-coffee);
+    color: var(--text-light);
+    border: none;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background .15s;
+    white-space: nowrap;
+}
+.btn-rate:hover { background-color: #2b211a; }
+
+
+.pub-card__comments-module, .det-comments-card { background: #fbfaf7; border: 1px solid var(--border-color); padding: 15px; margin-top: 15px; border-radius: 6px; }
+.comment-form__row, .det-comment-row { display: flex; gap: 10px; margin-top: 10px; }
+.comment-form__input, .det-comment-input { flex: 1; padding: 8px; border: 1px solid var(--border-color); }
+.pub-card__actions { background-color: #f2ede0; padding: 12px 25px; display: flex; justify-content: space-between; }
+
+/* ==========================================================================
+   VISTA: PERFIL (.prf-)
+   ========================================================================== */
+.prf-hero {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 30px;
+    margin-bottom: 40px;
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+.prf-stats { display: flex; gap: 30px; margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 15px; }
+.prf-stat__value { font-weight: bold; color: var(--bg-dark-coffee); }
+
+/* Grilla de fotos de perfil (3 columnas fijas en PC) */
+.prf-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+.prf-pub-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.prf-pub-img-wrap { width: 100%; height: 220px; background-color: var(--bg-deep-espresso); }
+.prf-pub-img { width: 100%; height: 100%; object-fit: cover; }
+.prf-pub-body { padding: 15px; }
+.prf-pub-title { font-weight: bold; color: var(--bg-dark-coffee); margin-bottom: 8px; }
+.prf-pub-meta { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-muted); }
+
