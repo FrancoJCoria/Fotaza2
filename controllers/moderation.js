@@ -1,4 +1,5 @@
 import { Publication, PublicationReport, User, Role, Image } from '../models/index.js';
+import { parsePositiveInt } from '../helpers/validations.js';
 
 async function getValidator(req, res) {
   const userId = req.session?.user?.id;
@@ -45,7 +46,9 @@ export const dismissReports = async (req, res) => {
     const validator = await getValidator(req, res);
     if (!validator) return res.status(403).send('Acceso denegado.');
 
-    const { publicationId } = req.params;
+    const publicationId = parsePositiveInt(req.params.publicationId);
+    if (!publicationId) return res.status(400).send('ID de publicación inválido.');
+
     await PublicationReport.update(
       { status: 'dismissed', validator_id: validator.id },
       { where: { publication_id: publicationId, status: 'pending' } }
@@ -63,7 +66,9 @@ export const banPublication = async (req, res) => {
     const validator = await getValidator(req, res);
     if (!validator) return res.status(403).send('Acceso denegado.');
 
-    const { publicationId } = req.params;
+    const publicationId = parsePositiveInt(req.params.publicationId);
+    if (!publicationId) return res.status(400).send('ID de publicación inválido.');
+
     const publication = await Publication.findByPk(publicationId);
     if (!publication) return res.status(404).send('Publicación no encontrada.');
 

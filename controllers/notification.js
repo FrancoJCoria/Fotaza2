@@ -1,4 +1,5 @@
 import { Notification, User } from '../models/index.js';
+import { parsePositiveInt } from '../helpers/validations.js';
 
 export const getNotifications = async (req, res) => {
   try {
@@ -18,10 +19,11 @@ export const getNotifications = async (req, res) => {
 export const markNotificationRead = async (req, res) => {
   try {
     const userId = req.session?.user?.id;
-    const { id } = req.params;
+    const notificationId = parsePositiveInt(req.params.id);
+    if (!notificationId) return res.status(400).send('ID de notificación inválido.');
     await Notification.update(
       { status: true },
-      { where: { id, user_id: userId } }
+      { where: { id: notificationId, user_id: userId } }
     );
     res.redirect('/notifications');
   } catch (error) {

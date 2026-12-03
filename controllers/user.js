@@ -1,6 +1,7 @@
 import { User, Publication, Image, Rating } from '../models/index.js';
 import sequelize from '../models/config.js';
 import { notifyUser } from '../helpers/notifications.js';
+import { parsePositiveInt } from '../helpers/validations.js';
 
 function getSafeBackUrl(req, fallback = '/feed') {
   const ref = req.get('Referrer');
@@ -112,9 +113,15 @@ export const getProfile = async (req, res) => {
 export const toggleFollow = async (req, res) => {
   const t = await sequelize.transaction();
   try {
-    const targetUserId  = parseInt(req.params.userId, 10);
+    const targetUserId  = parsePositiveInt(req.params.userId);
     const currentUserId = req.session?.user?.id;
     const isAjax        = req.headers['x-requested-with'] === 'XMLHttpRequest';
+
+    if (!targetUserId) {
+      await t.rollback();
+      if (isAjax) return res.status(400).json({ error: 'ID de usuario inválido.' });
+      return res.status(400).send('ID de usuario inválido.');
+    }
 
     if (!currentUserId) {
       await t.rollback();

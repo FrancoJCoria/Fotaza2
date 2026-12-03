@@ -1,4 +1,5 @@
 import { Collection, Publication, Image } from '../models/index.js';
+import { parsePositiveInt } from '../helpers/validations.js';
 
 export const getCollections = async (req, res) => {
   try {
@@ -26,8 +27,9 @@ export const getCollections = async (req, res) => {
 export const createCollection = async (req, res) => {
   try {
     const userId = req.session.user.id;
-    const title = (req.body.title || '').trim();
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
     if (!title) return res.redirect('/collections');
+    if (title.length > 100) return res.status(400).send('El título de la colección no puede superar los 100 caracteres.');
     await Collection.create({ title, user_id: userId, type: 'custom', status: 'private' });
     res.redirect('/collections');
   } catch (error) {
@@ -39,16 +41,17 @@ export const createCollection = async (req, res) => {
 export const getCollectionDetail = async (req, res) => {
   try {
     const userId = req.session.user.id;
-    const { id } = req.params;
+    const collectionId = parsePositiveInt(req.params.id);
+    if (!collectionId) return res.status(404).render('404', { message: 'Colección no encontrada.' });
     const collection = await Collection.findOne({
-      where: { id, user_id: userId },
+      where: { id: collectionId, user_id: userId },
       include: [{
         model: Publication,
         as: 'publications',
         include: [{ model: Image, as: 'images' }],
       }],
     });
-    if (!collection) return res.status(404).send('Colección no encontrada.');
+    if (!collection) return res.status(404).render('404', { message: 'Colección no encontrada.' });
     res.render('collectionDetail', { collection, currentUser: req.session.user });
   } catch (error) {
     console.error('[-] Error al cargar colección:', error);
@@ -59,16 +62,19 @@ export const getCollectionDetail = async (req, res) => {
 export const addToCollection = async (req, res) => {
   try {
     const userId = req.session.user.id;
-    const { id } = req.params; // collection id
-    const publicationId = parseInt(req.body.publicationId, 10);
-    const collection = await Collection.findOne({ where: { id, user_id: userId } });
+    const collectionId = parsePositiveInt(req.params.id);
+    const publicationId = parsePositiveInt(req.body?.publicationId);
+    if (!collectionId) return res.status(404).send('Colección no encontrada.');
+    if (!publicationId) return res.status(400).send('ID de publicación inválido.');
+
+    const collection = await Collection.findOne({ where: { id: collectionId, user_id: userId } });
     if (!collection) return res.status(404).send('Colección no encontrada.');
     const publication = await Publication.findByPk(publicationId);
     if (!publication) return res.status(404).send('Publicación no encontrada.');
 
     const exists = await collection.hasPublication(publication);
     if (!exists) await collection.addPublication(publication);
-    res.redirect(`/collections/${id}`);
+    res.redirect(`/collections/${collectionId}`);
   } catch (error) {
     console.error('[-] Error al agregar a colección:', error);
     res.status(500).send('Error interno.');
@@ -78,12 +84,15 @@ export const addToCollection = async (req, res) => {
 export const removeFromCollection = async (req, res) => {
   try {
     const userId = req.session.user.id;
-    const { id, publicationId } = req.params;
-    const collection = await Collection.findOne({ where: { id, user_id: userId } });
+    const collectionId = parsePositiveInt(req.params.id);
+    const publicationId = parsePositiveInt(req.params.publicationId);
+    if (!collectionId || !publicationId) return res.status(400).send('Parámetros inválidos.');
+
+    const collection = await Collection.findOne({ where: { id: collectionId, user_id: userId } });
     if (!collection) return res.status(404).send('Colección no encontrada.');
     const publication = await Publication.findByPk(publicationId);
     if (publication) await collection.removePublication(publication);
-    res.redirect(`/collections/${id}`);
+    res.redirect(`/collections/${collectionId}`);
   } catch (error) {
     console.error('[-] Error al quitar de colección:', error);
     res.status(500).send('Error interno.');

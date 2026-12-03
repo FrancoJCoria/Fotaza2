@@ -1,5 +1,6 @@
 import { Op } from 'sequelize';
 import { Message, User } from '../models/index.js';
+import { parsePositiveInt } from '../helpers/validations.js';
 
 export const getConversations = async (req, res) => {
   try {
@@ -32,11 +33,12 @@ export const getConversations = async (req, res) => {
 export const getConversation = async (req, res) => {
   try {
     const userId = req.session.user.id;
-    const otherId = parseInt(req.params.userId, 10);
+    const otherId = parsePositiveInt(req.params.userId);
+    if (!otherId) return res.status(404).render('404', { message: 'Usuario no encontrado.' });
     if (userId === otherId) return res.redirect('/messages');
 
     const otherUser = await User.findByPk(otherId, { attributes: ['id', 'username', 'name'] });
-    if (!otherUser) return res.status(404).send('Usuario no encontrado.');
+    if (!otherUser) return res.status(404).render('404', { message: 'Usuario no encontrado.' });
 
     await Message.update(
       { status: true },
@@ -66,9 +68,11 @@ export const getConversation = async (req, res) => {
 export const sendMessage = async (req, res) => {
   try {
     const senderId = req.session.user.id;
-    const receiverId = parseInt(req.params.userId, 10);
-    const content = (req.body.content || '').trim();
+    const receiverId = parsePositiveInt(req.params.userId);
+    if (!receiverId) return res.status(400).send('Usuario destinatario inválido.');
+    const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
     if (!content) return res.redirect(`/messages/${receiverId}`);
+    if (content.length > 255) return res.status(400).send('El mensaje no puede superar los 255 caracteres.');
     if (senderId === receiverId) return res.redirect('/messages');
 
     const receiver = await User.findByPk(receiverId);

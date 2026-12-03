@@ -42,6 +42,13 @@ export const login = async (req, res) => {
             });
         }
 
+        if (!user.active) {
+            return res.render('auth/login', {
+                error: 'Tu cuenta fue inhabilitada por infringir las normas de la comunidad.',
+                email: emailNormalizado
+            });
+        }
+
         // Guardamos solo los campos seguros en sesión (nunca el password)
         req.session.user = {
             id: user.id,
@@ -65,20 +72,23 @@ export async function signupForm(req, res) {
 export const signup = async (req, res) => {
     try {
         // 1. Extraemos los campos que viajan desde el formulario de registro (.pug)
-        const { name, username, email, password } = req.body;
+        const { name, username, email, password } = req.body || {};
 
-        // 2. Validación centralizada: obligatorios, email, contraseña y confirmación
+        // 2. Validación centralizada: obligatorios, username, email, contraseña y confirmación
         const validationError = validateSignupData(req.body);
         if (validationError) {
             return res.render('auth/signup', {
                 error: validationError,
-                name, username, email
+                name: typeof name === 'string' ? name : '',
+                username: typeof username === 'string' ? username : '',
+                email: typeof email === 'string' ? email : ''
             });
         }
 
         const nombreNormalizado   = name.trim();
         const usernameNormalizado = username.trim();
         const emailNormalizado    = email.trim().toLowerCase();
+        const passwordNormalizada = password.trim();
 
         // 3. Validación de base de datos: ¿El email ya está registrado?
         const emailExiste = await User.findOne({ where: { email: emailNormalizado } });
@@ -108,7 +118,7 @@ export const signup = async (req, res) => {
             name: nombreNormalizado,
             username: usernameNormalizado,
             email: emailNormalizado,
-            password: password,
+            password: passwordNormalizada,
             active: true,
             roleId: userRole.id
         });

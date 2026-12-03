@@ -3,6 +3,7 @@ import { Op } from 'sequelize';
 import sequelize from '../models/config.js';
 import { uploadManyToCloudinary } from '../helpers/cloudinary.js';
 import { notifyUser } from '../helpers/notifications.js';
+import { parsePositiveInt } from '../helpers/validations.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // RENDER FORM: Formulario de creación
@@ -23,7 +24,10 @@ export const renderCreateForm = async (_req, res) => {
 export const createPublication = async (req, res) => {
   const t = await sequelize.transaction();
   try {
-    const { title, description, hasCopyright, watermarkText, tags } = req.body;
+    const { hasCopyright, tags } = req.body || {};
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+    const watermarkText = typeof req.body?.watermarkText === 'string' ? req.body.watermarkText.trim() : '';
     const files = req.files;
 
     if (!files || files.length === 0) {
@@ -31,9 +35,19 @@ export const createPublication = async (req, res) => {
       return res.status(400).send('Debés seleccionar al menos una imagen para publicar.');
     }
 
-    if (!title || !title.trim()) {
+    if (!title) {
       await t.rollback();
       return res.status(400).send('El título de la publicación es obligatorio.');
+    }
+
+    if (title.length > 100) {
+      await t.rollback();
+      return res.status(400).send('El título no puede superar los 100 caracteres.');
+    }
+
+    if (description.length > 255) {
+      await t.rollback();
+      return res.status(400).send('La descripción no puede superar los 255 caracteres.');
     }
 
     const userId = req.session?.user?.id;
@@ -48,8 +62,8 @@ export const createPublication = async (req, res) => {
 
     const newPub = await Publication.create(
       {
-        title:       title.trim(),
-        description: description?.trim() || null,
+        title,
+        description: description || null,
         user_id:     userId
       },
       { transaction: t }
@@ -83,7 +97,7 @@ export const createPublication = async (req, res) => {
     res.redirect('/feed');
 
   } catch (error) {
-    await t.rollback();
+    if (!t.finished) await t.rollback();
     console.error('[-] Error al crear publicación:', error);
     res.status(500).send('Error interno del servidor al procesar la publicación.');
   }
@@ -340,10 +354,14 @@ export const getFollowingFeed = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 export const getPublicationDetail = async (req, res) => {
   try {
-    const { id }      = req.params;
+    const pubId       = parsePositiveInt(req.params.id);
     const currentUser = req.session?.user || null;
 
-    const publication = await Publication.findByPk(id, {
+    if (!pubId) {
+      return res.status(404).render('404', { message: 'La publicación no existe o fue eliminada.' });
+    }
+
+    const publication = await Publication.findByPk(pubId, {
       include: [
         {
           model:   Image,
@@ -431,13 +449,24 @@ export const getPublicationDetail = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 export const addComment = async (req, res) => {
   try {
-    const { id }                  = req.params;
-    const { content, redirectTo } = req.body;
+    const pubId                   = parsePositiveInt(req.params.id);
+    const { content, redirectTo } = req.body || {};
+    const cleanContent            = typeof content === 'string' ? content.trim() : '';
     const isAjax = req.headers['x-requested-with'] === 'XMLHttpRequest';
 
-    if (!content || content.trim() === '') {
+    if (!pubId) {
+      if (isAjax) return res.status(400).json({ error: 'ID de publicación inválido.' });
+      return res.status(400).send('ID de publicación inválido.');
+    }
+
+    if (!cleanContent) {
       if (isAjax) return res.status(400).json({ error: 'El comentario no puede estar vacío.' });
       return res.status(400).send('El comentario no puede estar vacío.');
+    }
+
+    if (cleanContent.length > 255) {
+      if (isAjax) return res.status(400).json({ error: 'El comentario no puede superar los 255 caracteres.' });
+      return res.status(400).send('El comentario no puede superar los 255 caracteres.');
     }
 
     const userId = req.session?.user?.id;
@@ -446,7 +475,7 @@ export const addComment = async (req, res) => {
       return res.status(401).send('Debés iniciar sesión para comentar.');
     }
 
-    const pub = await Publication.findByPk(id, { attributes: ['id', 'active_comments', 'user_id'] });
+    const pub = await Publication.findByPk(pubId, { attributes: ['id', 'active_comments', 'user_id'] });
     if (!pub) {
       if (isAjax) return res.status(404).json({ error: 'Publicación no encontrada.' });
       return res.status(404).send('Publicación no encontrada.');
@@ -458,9 +487,9 @@ export const addComment = async (req, res) => {
     }
 
     const newComment = await Comment.create({
-      content:        content.trim(),
+      content:        cleanContent,
       user_id:        userId,
-      publication_id: parseInt(id, 10)
+      publication_id: pubId
     });
 
     await notifyUser({
@@ -485,7 +514,7 @@ export const addComment = async (req, res) => {
       });
     }
 
-    const dest = redirectTo === 'detail' ? `/publication/${id}` : '/feed';
+    const dest = redirectTo === 'detail' ? `/publication/${pubId}` : '/feed';
     res.redirect(dest);
 
   } catch (error) {
@@ -507,19 +536,18 @@ export const addComment = async (req, res) => {
 export const rateImage = async (req, res) => {
   const t = await sequelize.transaction();
   try {
-    const { imageId }           = req.params;                 // viene de la URL
-    const { score, redirectTo } = req.body;
-    const ratingScore           = parseInt(score,   10);
-    const imageIdInt            = parseInt(imageId, 10);
+    const { score, redirectTo } = req.body || {};
+    const ratingScore           = parsePositiveInt(score);
+    const imageIdInt            = parsePositiveInt(req.params.imageId);
     const isAjax                = req.headers['x-requested-with'] === 'XMLHttpRequest';
 
-    if (isNaN(ratingScore) || ratingScore < 1 || ratingScore > 5) {
+    if (!ratingScore || ratingScore < 1 || ratingScore > 5) {
       await t.rollback();
       if (isAjax) return res.status(400).json({ error: 'La valoración debe ser un número entero entre 1 y 5.' });
       return res.status(400).send('La valoración debe ser un número entero entre 1 y 5.');
     }
 
-    if (isNaN(imageIdInt)) {
+    if (!imageIdInt) {
       await t.rollback();
       if (isAjax) return res.status(400).json({ error: 'ID de imagen inválido.' });
       return res.status(400).send('ID de imagen inválido.');
@@ -541,7 +569,7 @@ export const rateImage = async (req, res) => {
       }]
     });
 
-    if (!image) {
+    if (!image || !image.publication) {
       await t.rollback();
       if (isAjax) return res.status(404).json({ error: 'Imagen no encontrada.' });
       return res.status(404).send('Imagen no encontrada.');
@@ -596,7 +624,7 @@ export const rateImage = async (req, res) => {
     res.redirect(dest);
 
   } catch (error) {
-    await t.rollback();
+    if (!t.finished) await t.rollback();
     console.error('[-] Error al guardar la valoración:', error);
     const isAjax = req.headers['x-requested-with'] === 'XMLHttpRequest';
     if (isAjax) return res.status(500).json({ error: 'Error interno al procesar el voto.' });
@@ -609,11 +637,13 @@ export const rateImage = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 export const toggleInterest = async (req, res) => {
   try {
-    const { id } = req.params;
+    const pubId = parsePositiveInt(req.params.id);
+    if (!pubId) return res.status(400).send('ID de publicación inválido.');
+
     const userId = req.session?.user?.id;
     if (!userId) return res.status(401).send('Debés iniciar sesión para manifestar interés.');
 
-    const publication = await Publication.findByPk(id, {
+    const publication = await Publication.findByPk(pubId, {
       include: [{ model: User, as: 'author', attributes: ['id', 'username'] }]
     });
     if (!publication) return res.status(404).send('Publicación no encontrada.');
@@ -631,7 +661,7 @@ export const toggleInterest = async (req, res) => {
     await Message.create({
       sender_id: userId,
       receiver_id: publication.user_id,
-      content: `Hola, me interesa tu publicación "${publication.title}". ¿Podemos hablar sobre la imagen?`,
+      content: `Hola, me interesa tu publicación "${publication.title}". ¿Podemos hablar sobre la imagen?`.slice(0, 255),
       status: false,
     });
 
@@ -648,8 +678,13 @@ export const toggleInterest = async (req, res) => {
 export const toggleFavorite = async (req, res) => {
   const t = await sequelize.transaction();
   try {
-    const { id }         = req.params;
-    const { redirectTo } = req.body;
+    const pubId          = parsePositiveInt(req.params.id);
+    const { redirectTo } = req.body || {};
+
+    if (!pubId) {
+      await t.rollback();
+      return res.status(400).send('ID de publicación inválido.');
+    }
 
     const userId = req.session?.user?.id;
     if (!userId) {
@@ -657,7 +692,7 @@ export const toggleFavorite = async (req, res) => {
       return res.status(401).send('Debés iniciar sesión para guardar publicaciones.');
     }
 
-    const publication = await Publication.findByPk(id);
+    const publication = await Publication.findByPk(pubId);
     if (!publication) {
       await t.rollback();
       return res.status(404).send('Publicación no encontrada.');
@@ -679,11 +714,11 @@ export const toggleFavorite = async (req, res) => {
 
     await t.commit();
 
-    const dest = redirectTo === 'detail' ? `/publication/${id}` : '/feed';
+    const dest = redirectTo === 'detail' ? `/publication/${pubId}` : '/feed';
     res.redirect(dest);
 
   } catch (error) {
-    await t.rollback();
+    if (!t.finished) await t.rollback();
     console.error('[-] Error al gestionar favoritos:', error);
     res.status(500).send('Error interno al procesar la acción.');
   }
@@ -694,8 +729,10 @@ export const toggleFavorite = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 export const reportPublication = async (req, res) => {
   try {
-    const { id }             = req.params;
-    const { reason, redirectTo } = req.body;
+    const pubId                  = parsePositiveInt(req.params.id);
+    const { reason, redirectTo } = req.body || {};
+
+    if (!pubId) return res.status(400).send('ID de publicación inválido.');
 
     const validReasons = ['copyright', 'inappropiate_content', 'spam', 'other'];
     if (!reason || !validReasons.includes(reason)) {
@@ -705,11 +742,11 @@ export const reportPublication = async (req, res) => {
     const userId = req.session?.user?.id;
     if (!userId) return res.status(401).send('Debés iniciar sesión para denunciar.');
 
-    const publication = await Publication.findByPk(id);
+    const publication = await Publication.findByPk(pubId);
     if (!publication) return res.status(404).send('Publicación no encontrada.');
 
     const existingReport = await PublicationReport.findOne({
-      where: { publication_id: id, user_id: userId }
+      where: { publication_id: pubId, user_id: userId }
     });
 
     if (!existingReport) {
@@ -723,18 +760,18 @@ export const reportPublication = async (req, res) => {
       await PublicationReport.create({
         reason,
         description:    descriptionMap[reason],
-        publication_id: parseInt(id, 10),
+        publication_id: pubId,
         user_id:        userId
       });
 
-      const totalReports = await PublicationReport.count({ where: { publication_id: id, status: 'pending' } });
+      const totalReports = await PublicationReport.count({ where: { publication_id: pubId, status: 'pending' } });
       if (totalReports >= 4) {
         await publication.update({ status: 'under_review' });
-        console.log(`[!] Publicación ID ${id} -> under_review (${totalReports} reportes).`);
+        console.log(`[!] Publicación ID ${pubId} -> under_review (${totalReports} reportes).`);
       }
     }
 
-    const dest = redirectTo === 'detail' ? `/publication/${id}` : '/feed';
+    const dest = redirectTo === 'detail' ? `/publication/${pubId}` : '/feed';
     res.redirect(dest);
 
   } catch (error) {
@@ -748,8 +785,10 @@ export const reportPublication = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 export const reportComment = async (req, res) => {
   try {
-    const { commentId } = req.params;
-    const { reason, description } = req.body;
+    const commentId = parsePositiveInt(req.params.commentId);
+    if (!commentId) return res.status(400).send('ID de comentario inválido.');
+
+    const { reason, description } = req.body || {};
     const userId = req.session?.user?.id;
     if (!userId) return res.status(401).send('Debés iniciar sesión.');
 
@@ -759,6 +798,7 @@ export const reportComment = async (req, res) => {
 
     const validReasons = ['spam', 'inappropiate_language', 'other'];
     const finalReason = validReasons.includes(reason) ? reason : 'other';
+    const cleanDesc = typeof description === 'string' ? description.trim() : '';
 
     const existing = await CommentReport.findOne({ where: { comment_id: commentId, user_id: userId } });
     if (!existing) {
@@ -766,7 +806,7 @@ export const reportComment = async (req, res) => {
         comment_id: comment.id,
         user_id: userId,
         reason: finalReason,
-        description: (description || 'Denuncia de comentario').slice(0, 255),
+        description: (cleanDesc || 'Denuncia de comentario').slice(0, 255),
       });
     }
 
@@ -780,14 +820,16 @@ export const reportComment = async (req, res) => {
 export const getCommentReports = async (req, res) => {
   try {
     const userId = req.session?.user?.id;
-    const { id } = req.params; // publication id
-    const publication = await Publication.findByPk(id);
-    if (!publication) return res.status(404).send('Publicación no encontrada.');
+    const pubId = parsePositiveInt(req.params.id);
+    if (!pubId) return res.status(404).render('404', { message: 'Publicación no encontrada.' });
+
+    const publication = await Publication.findByPk(pubId);
+    if (!publication) return res.status(404).render('404', { message: 'Publicación no encontrada.' });
     if (publication.user_id !== userId) return res.status(403).send('No autorizado.');
 
     const reports = await CommentReport.findAll({
       include: [
-        { model: Comment, as: 'reported_comment', where: { publication_id: id }, include: [{ model: User, as: 'author', attributes: ['id', 'username'] }] },
+        { model: Comment, as: 'reported_comment', where: { publication_id: pubId }, include: [{ model: User, as: 'author', attributes: ['id', 'username'] }] },
         { model: User, as: 'reporter', attributes: ['id', 'username'] },
       ],
       order: [['createdAt', 'DESC']],
@@ -803,9 +845,11 @@ export const getCommentReports = async (req, res) => {
 export const deleteCommentByAuthor = async (req, res) => {
   try {
     const userId = req.session?.user?.id;
-    const { commentId } = req.params;
+    const commentId = parsePositiveInt(req.params.commentId);
+    if (!commentId) return res.status(400).send('ID de comentario inválido.');
+
     const comment = await Comment.findByPk(commentId, { include: [{ model: Publication, as: 'publication' }] });
-    if (!comment) return res.status(404).send('Comentario no encontrado.');
+    if (!comment || !comment.publication) return res.status(404).send('Comentario no encontrado.');
     if (comment.publication.user_id !== userId) return res.status(403).send('No autorizado.');
 
     const pubId = comment.publication_id;
@@ -820,13 +864,15 @@ export const deleteCommentByAuthor = async (req, res) => {
 export const toggleComments = async (req, res) => {
   try {
     const userId = req.session?.user?.id;
-    const { id } = req.params;
-    const publication = await Publication.findByPk(id);
+    const pubId = parsePositiveInt(req.params.id);
+    if (!pubId) return res.status(400).send('ID de publicación inválido.');
+
+    const publication = await Publication.findByPk(pubId);
     if (!publication) return res.status(404).send('Publicación no encontrada.');
     if (publication.user_id !== userId) return res.status(403).send('No autorizado.');
 
     await publication.update({ active_comments: !publication.active_comments });
-    res.redirect(`/publication/${id}`);
+    res.redirect(`/publication/${pubId}`);
   } catch (error) {
     console.error('[-] Error al cambiar estado de comentarios:', error);
     res.status(500).send('Error interno.');
