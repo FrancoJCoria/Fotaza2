@@ -2,7 +2,7 @@ extends layout
 
 block content
   .feed-wrapper
-    a.det-back(href="/publication/" + publication.id) ← Volver a la publicación
+    a.det-back(href="/publication/" + publication.id) Volver a la publicación
     .feed-header
       h1.feed-header__title Denuncias de comentarios
       p.feed-header__subtitle Publicación: #{publication.title}
@@ -28,5 +28,4 @@ block content
                 button.btn-report-submit(type="submit") Borrar comentario
     else
       .feed-empty
-        .feed-empty__icon 💬
         p.feed-empty__text No hay denuncias de comentarios para esta publicación.

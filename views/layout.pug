@@ -8,14 +8,14 @@ html(lang="es")
   body
     if currentUser
       nav.app-navbar
-        span.app-navbar__brand 📸 Fotaza 2
+        span.app-navbar__brand Fotaza 2
         .app-navbar__right
-          a.btn-home(href="/feed") 🏠 Inicio
-          a.btn-home(href="/following") 👥 Siguiendo
-          a.btn-home(href="/collections") 📁 Colecciones
-          a.btn-home(href="/messages") 💬 Mensajes
-          a.btn-home(href="/notifications") 🔔 Notificaciones
-          a.btn-home(href="/moderation") 🛡️ Moderación
+          a.btn-home(href="/feed") Inicio
+          a.btn-home(href="/following") Siguiendo
+          a.btn-home(href="/collections") Colecciones
+          a.btn-home(href="/messages") Mensajes
+          a.btn-home(href="/notifications") Notificaciones
+          a.btn-home(href="/moderation") Moderación
           span.app-navbar__user @#{currentUser.username}
           form.app-navbar__logout(action="/auth/logout" method="POST")
             button.btn-logout(type="submit") Cerrar sesión

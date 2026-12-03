@@ -703,7 +703,7 @@ export const reportPublication = async (req, res) => {
       const totalReports = await PublicationReport.count({ where: { publication_id: id, status: 'pending' } });
       if (totalReports >= 4) {
         await publication.update({ status: 'under_review' });
-        console.log(`[!] Publicación ID ${id} → under_review (${totalReports} reportes).`);
+        console.log(`[!] Publicación ID ${id} -> under_review (${totalReports} reportes).`);
       }
     }
 

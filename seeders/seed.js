@@ -37,7 +37,7 @@ async function runSeed() {
     // ─── 1. ROLES ──────────────────────────────────────────────────────────────
     const [roleValidador] = await Role.findOrCreate({ where: { nombre: 'validador' } });
     const [roleUser]      = await Role.findOrCreate({ where: { nombre: 'user' } });
-    console.log('✔ Roles creados');
+    console.log('Roles creados');
 
     // ─── 2. USUARIOS POR ROL Y PARA CADA FLUJO ─────────────────────────────────
     const userDefs = [
@@ -108,7 +108,7 @@ async function runSeed() {
       });
       users[def.username] = user;
     }
-    console.log('✔ Usuarios creados');
+    console.log('Usuarios creados');
 
     // ─── 3. TAGS ───────────────────────────────────────────────────────────────
     const nombresTags = [
@@ -120,7 +120,7 @@ async function runSeed() {
       const [tag] = await Tag.findOrCreate({ where: { name: nombre } });
       tags[nombre] = tag;
     }
-    console.log('✔ Tags creados');
+    console.log('Tags creados');
 
     // ─── 4. PUBLICACIONES CON IMÁGENES ────────────────────────────────────────
     const pubsData = [
@@ -276,7 +276,7 @@ async function runSeed() {
       publicaciones.push(pub);
       publicacionesByTitle[data.title] = pub;
     }
-    console.log('✔ Publicaciones e imágenes creadas');
+    console.log('Publicaciones e imágenes creadas');
 
     // ─── 5. COMENTARIOS (INCLUYE COMENTARIOS DENUNCIADOS) ─────────────────────
     const comentariosData = [
@@ -308,7 +308,7 @@ async function runSeed() {
       });
       comentarios[com.content] = comment;
     }
-    console.log('✔ Comentarios creados');
+    console.log('Comentarios creados');
 
     // ─── 6. RATINGS POR IMAGEN (SIN AUTO-VOTO, UN VOTO POR USUARIO/IMAGEN) ────
     const ratingsData = [
@@ -332,7 +332,7 @@ async function runSeed() {
         defaults: { user_id: users[r.user].id, image_id: image.id, score: r.score },
       });
     }
-    console.log('✔ Valoraciones creadas');
+    console.log('Valoraciones creadas');
 
     // ─── 7. DENUNCIAS DE PUBLICACIÓN ( > 3 => under_review ) ───────────────────
     const reportTargets = [
@@ -368,7 +368,7 @@ async function runSeed() {
         });
       }
     }
-    console.log('✔ Denuncias de publicación creadas');
+    console.log('Denuncias de publicación creadas');
 
     // ─── 8. DENUNCIAS DE COMENTARIOS ───────────────────────────────────────────
     const comentarioDenunciado = comentarios['Comentario denunciado por spam.'];
@@ -394,7 +394,7 @@ async function runSeed() {
         },
       });
     }
-    console.log('✔ Denuncias de comentarios creadas');
+    console.log('Denuncias de comentarios creadas');
 
     // ─── 9. FOLLOWS (PARA /following Y NOTIFICACIONES) ─────────────────────────
     const [meSofia, createdSofia] = await User.findOrCreate({
@@ -407,7 +407,7 @@ async function runSeed() {
     await users['martin_lens'].addFollowing([users['sofia_fotos']]);
     await users['luna_click'].addFollowing([users['sofia_fotos']]);
     await users['camila_lente'].addFollowing([users['sofia_fotos'], users['nico_noche']]);
-    console.log('✔ Seguimientos creados');
+    console.log('Seguimientos creados');
 
     // ─── 10. FAVORITOS Y COLECCIONES PRIVADAS ──────────────────────────────────
     for (const username of ['sofia_fotos', 'martin_lens', 'luna_click', 'camila_lente']) {
@@ -429,7 +429,7 @@ async function runSeed() {
       await colInspiracion.addPublication(publicacionesByTitle['Calles de Buenos Aires']);
       await colInspiracion.addPublication(publicacionesByTitle['Noche en la ciudad']);
     }
-    console.log('✔ Colecciones y favoritos creados');
+    console.log('Colecciones y favoritos creados');
 
     // ─── 11. NOTIFICACIONES DE LOS 4 TIPOS ─────────────────────────────────────
     const notificacionesData = [
@@ -473,7 +473,7 @@ async function runSeed() {
         },
       });
     }
-    console.log('✔ Notificaciones creadas');
+    console.log('Notificaciones creadas');
 
     // ─── 12. MENSAJES PRIVADOS (FLUJO "ME INTERESA") ───────────────────────────
     const mensajesData = [
@@ -509,12 +509,12 @@ async function runSeed() {
         },
       });
     }
-    console.log('✔ Mensajes creados');
+    console.log('Mensajes creados');
 
-    console.log('\n✅ Base de datos inicializada con datos TPI de prueba.\n');
+    console.log('\nBase de datos inicializada con datos TPI de prueba.\n');
     process.exit(0);
   } catch (error) {
-    console.error('❌ Error durante la inicialización de la base de datos:', error);
+    console.error('Error durante la inicialización de la base de datos:', error);
     process.exit(1);
   }
 }

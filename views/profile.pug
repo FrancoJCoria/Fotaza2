@@ -3,7 +3,7 @@ extends layout
 block content
   .prf-wrapper
     .prf-topbar
-      a.prf-back(href="/feed") ← Volver al feed
+      a.prf-back(href="/feed") Volver al feed
 
     //- ── HERO DEL PERFIL ───────────────────────────────────────────────────────
     .prf-hero
@@ -25,14 +25,14 @@ block content
         if currentUser && currentUser.id !== profileUser.id
           form(action="/follow/" + profileUser.id method="POST")
             if isFollowing
-              button.btn-follow-hero.btn-follow-hero--unfollow(type="submit") ✓ Siguiendo · Dejar de seguir
+              button.btn-follow-hero.btn-follow-hero--unfollow(type="submit") Siguiendo · Dejar de seguir
             else
-              button.btn-follow-hero.btn-follow-hero--follow(type="submit") ＋ Seguir fotógrafo
+              button.btn-follow-hero.btn-follow-hero--follow(type="submit") Seguir fotógrafo
         else if currentUser && currentUser.id === profileUser.id
           span.prf-own-label  - Este es tu perfil
 
     //- ── PUBLICACIONES DEL FOTÓGRAFO ─────────────────────────────────────────
-    h2.prf-section-title 📷 Publicaciones de #{profileUser.username}
+    h2.prf-section-title Publicaciones de #{profileUser.username}
 
     if publications && publications.length > 0
       .prf-grid
@@ -53,14 +53,13 @@ block content
               .prf-pub-meta
                 span.prf-pub-stars
                   - for (var s = 1; s <= 5; s++)
-                    span(class=s <= Math.round(parseFloat(pub.promedio || '0')) ? 'star star--filled' : 'star') ★
+                    span(class=s <= Math.round(parseFloat(pub.promedio || '0')) ? 'star star--filled' : 'star')= s
                   |  #{pub.promedio || '0.0'}
                 span #{pub.totalVotos || 0} votos
               if pub.images && pub.images.length > 1
-                span.prf-pub-badge 🖼 #{pub.images.length} fotos
+                span.prf-pub-badge #{pub.images.length} fotos
     else
       .prf-empty
-        .prf-empty__icon 📷
         p Este fotógrafo aún no tiene publicaciones.
 
   //- ── FOLLOW AJAX: permanece en el perfil, actualiza botón y contador ────────
@@ -87,13 +86,13 @@ block content
 
           if (btn) {
             if (data.isFollowing) {
-              btn.textContent = '✓ Siguiendo · Dejar de seguir';
+              btn.textContent = 'Siguiendo · Dejar de seguir';
               btn.className   = btn.className
                 .replace('btn-follow-hero--follow', '')
                 .replace('btn-follow-hero--unfollow', '')
                 .trim() + ' btn-follow-hero--unfollow';
             } else {
-              btn.textContent = '＋ Seguir fotógrafo';
+              btn.textContent = 'Seguir fotógrafo';
               btn.className   = btn.className
                 .replace('btn-follow-hero--follow', '')
                 .replace('btn-follow-hero--unfollow', '')

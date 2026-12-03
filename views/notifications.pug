@@ -3,7 +3,7 @@ extends layout
 block content
   .feed-wrapper
     .feed-header
-      h1.feed-header__title 🔔 Notificaciones
+      h1.feed-header__title Notificaciones
       form(action="/notifications/read-all" method="POST" style="margin-top:10px")
         button.btn-detail(type="submit") Marcar todas como leídas
 
@@ -22,5 +22,4 @@ block content
                 button.btn-detail(type="submit") Marcar como leída
     else
       .feed-empty
-        .feed-empty__icon 🔔
         p.feed-empty__text No tenés notificaciones.

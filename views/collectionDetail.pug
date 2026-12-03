@@ -2,7 +2,7 @@ extends layout
 
 block content
   .feed-wrapper
-    a.det-back(href="/collections") ← Volver a colecciones
+    a.det-back(href="/collections") Volver a colecciones
     .feed-header
       h1.feed-header__title #{collection.title}
       p.feed-header__subtitle Tipo: #{collection.type} · Visibilidad: #{collection.status}
@@ -33,5 +33,4 @@ block content
                 button.btn-report-submit(type="submit") Quitar
     else
       .feed-empty
-        .feed-empty__icon 📁
         p.feed-empty__text Esta colección no tiene publicaciones.

@@ -2,11 +2,11 @@ extends layout
 
 block content
   .cp-wrapper
-    a.cp-back(href="/feed") ← Volver al feed
+    a.cp-back(href="/feed") Volver al feed
 
     .cp-card
       .cp-card__header
-        h1 📤 Compartir nueva fotografía
+        h1 Compartir nueva fotografía
 
       .cp-card__body
         form#upload-form(
@@ -54,7 +54,6 @@ block content
                 multiple
                 required
               )
-              .cp-upload-zone__icon 🖼️
               p.cp-upload-zone__text Arrastrá o hacé clic para seleccionar
               p.cp-upload-zone__hint Podés elegir hasta 5 fotos · JPG, PNG, WEBP · 15 MB máx. por imagen
             #preview-grid
@@ -62,7 +61,7 @@ block content
           .cp-field
             .cp-toggle-card
               .cp-switch-row
-                span.cp-switch-label 🔒 Proteger con Copyright
+                span.cp-switch-label Proteger con Copyright
                 label.toggle-switch
                   input#copyright-switch(
                     type="checkbox"
@@ -79,7 +78,7 @@ block content
                   maxlength="60"
                 )
 
-          button#submit-btn.cp-submit(type="submit") 🚀 Publicar en Fotaza
+          button#submit-btn.cp-submit(type="submit") Publicar en Fotaza
           a.cp-cancel(href="/feed") Cancelar
 
   script.

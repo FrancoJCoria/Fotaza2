@@ -3,7 +3,7 @@ extends layout
 block content
   .feed-wrapper
     .feed-header
-      h1.feed-header__title 💬 Mensajes
+      h1.feed-header__title Mensajes
 
     if conversations && conversations.length > 0
       each c in conversations
@@ -18,5 +18,4 @@ block content
               | #{c.lastMessage.createdAt ? new Date(c.lastMessage.createdAt).toLocaleString('es-AR') : ''}
     else
       .feed-empty
-        .feed-empty__icon 💬
         p.feed-empty__text No tenés conversaciones todavía.

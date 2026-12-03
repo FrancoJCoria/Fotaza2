@@ -381,7 +381,7 @@ button.btn-primary:hover {
 
 .rating-panel__own-note { font-size: 0.85rem; color: var(--text-muted); font-style: italic; }
 
-/* ── Selector de estrellas para votar (orden izquierda → derecha) ─────────
+/* ── Selector de estrellas para votar (orden izquierda a derecha) ─────────
    El color de cada estrella lo gestiona JS (initStars).
    No se usa row-reverse ni trucos de sibling CSS.
    ─────────────────────────────────────────────────────────────────────── */

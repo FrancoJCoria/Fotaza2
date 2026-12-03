@@ -3,7 +3,7 @@ extends layout
 block content
   .feed-wrapper
     .feed-header
-      h1.feed-header__title 🛡️ Moderación de contenidos
+      h1.feed-header__title Moderación de contenidos
       p.feed-header__subtitle Publicaciones reportadas pendientes de revisión.
 
     if items && items.length > 0
@@ -27,5 +27,4 @@ block content
                 button.btn-report-submit(type="submit") Dar de baja publicación
     else
       .feed-empty
-        .feed-empty__icon 🛡️
         p.feed-empty__text No hay publicaciones pendientes de moderación.

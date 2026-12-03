@@ -8,7 +8,6 @@ block content
     header.feed-topbar
       .feed-topbar__inner
         form.feed-search(action="/feed" method="GET" style="flex-wrap:wrap; gap:8px;")
-          span.feed-search__icon 🔍
           input.feed-search__input(
             type="text"
             name="search"
@@ -38,15 +37,15 @@ block content
             option(value="without" selected=licenseQuery==='without') Sin licencia
           button.feed-search__btn(type="submit") Buscar
         if currentUser
-          a.btn-publish(href="/publication/create") ＋ Publicar
+          a.btn-publish(href="/publication/create") Publicar
 
     //- ── Encabezado ──────────────────────────────────────────────────────────
     .feed-header
       h1.feed-header__title
         if followingView
-          | 👥 Publicaciones de usuarios que sigo
+          | Publicaciones de usuarios que sigo
         else
-          | 📸 Explora la Comunidad
+          | Explora la Comunidad
       if searchQuery
         p.feed-header__subtitle
           | Resultados para:&nbsp;
@@ -84,12 +83,12 @@ block content
                   type="button"
                   aria-label="Imagen anterior"
                   onclick="moveCarousel('" + carouselId + "', -1)"
-                ) ‹
+                ) Anterior
                 button.carousel__btn.carousel__btn--next(
                   type="button"
                   aria-label="Imagen siguiente"
                   onclick="moveCarousel('" + carouselId + "', 1)"
-                ) ›
+                ) Siguiente
                 .carousel__dots
                   each img, idx in pub.images
                     button.carousel__dot(
@@ -103,7 +102,7 @@ block content
                   | 1 / #{totalImages}
 
               if pub.esDestacada
-                span.pub-card__badge--featured ⭐ Destacada
+                span.pub-card__badge--featured Destacada
               if hasLicence
                 span.pub-card__badge--licence © Protegida
 
@@ -128,16 +127,16 @@ block content
                   if totalImages > 1
                     span.rating-panel__img-label Imagen #{idx + 1} de #{totalImages}
 
-                  //- Promedio visual (estrellas de izquierda a derecha: 1→5)
+                  //- Promedio visual (valores de izquierda a derecha: 1 a 5)
                   .rating-panel__summary
                     .rating-panel__stars
                       - for (var s = 1; s <= 5; s++)
-                        span(class=s <= Math.round(parseFloat(imgPromedio)) ? 'star star--filled' : 'star') ★
+                        span(class=s <= Math.round(parseFloat(imgPromedio)) ? 'star star--filled' : 'star')= s
                     .rating-panel__numbers
                       strong.rating-panel__score #{imgPromedio}
                       span.rating-panel__votes  /5 &nbsp;·&nbsp; #{imgTotalVotos} #{imgTotalVotos === 1 ? 'valoración' : 'valoraciones'}
 
-                  //- Formulario de votación: 1 → 2 → 3 → 4 → 5 de izquierda a derecha
+                  //- Formulario de votación: valores del 1 al 5 de izquierda a derecha
                   //- Condición: usuario logueado y NO es el autor de la publicación
                   if currentUser && !isOwn
                     form.star-form(
@@ -161,10 +160,10 @@ block content
                             for=sid
                             data-value=i
                             title=i + (i === 1 ? ' estrella' : ' estrellas')
-                          ) ★
+                          )= i
                       button.btn-rate(type="submit") Votar
                   else if isOwn
-                    p.rating-panel__own-note 🔒 No podés valorar tu propia publicación.
+                    p.rating-panel__own-note No podés valorar tu propia publicación.
                   else
                     p.rating-panel__own-note
                       a(href="/auth/login") Iniciá sesión
@@ -187,7 +186,7 @@ block content
                     type="submit"
                     class=pub.isFollowingAuthor ? 'btn-follow--active' : ''
                     title=pub.isFollowingAuthor ? 'Dejar de seguir' : 'Seguir fotógrafo'
-                  )= pub.isFollowingAuthor ? '✓ Siguiendo' : '＋ Seguir'
+                  )= pub.isFollowingAuthor ? 'Siguiendo' : 'Seguir'
 
             h2.pub-card__title #{pub.title}
 
@@ -211,7 +210,7 @@ block content
                         strong.comment-item__author @#{comment.author ? comment.author.username : 'anónimo'}
                         p.comment-item__text #{comment.content}
               else
-                p.comments-empty 💬 Sé el primero en comentar.
+                p.comments-empty Sé el primero en comentar.
 
               if currentUser && pub.active_comments
                 form.comment-form(action="/publication/" + pub.id + "/comment" method="POST")
@@ -237,16 +236,16 @@ block content
                   type="submit"
                   class=pub.isSaved ? 'btn-interest--saved' : ''
                   title=pub.isSaved ? 'Quitar de favoritos' : 'Guardar en favoritos'
-                )= pub.isSaved ? '🔖 Guardada' : '🔖 Guardar'
+                )= pub.isSaved ? 'Guardada' : 'Guardar'
 
               form(action="/publication/" + pub.id + "/interest" method="POST" style="display:inline")
-                button.btn-interest(type="submit" title="Notificar interés de compra al autor") 💬 Me interesa
+                button.btn-interest(type="submit" title="Notificar interés de compra al autor") Me interesa
 
-            a.btn-detail(href="/publication/" + pub.id) 🔍 Ver detalle
+            a.btn-detail(href="/publication/" + pub.id) Ver detalle
 
             if currentUser && !isOwn
               details.report-dropdown
-                summary.report-trigger ⚑ Reportar
+                summary.report-trigger Reportar
                 form.report-form(action="/publication/" + pub.id + "/report" method="POST")
                   input(type="hidden" name="redirectTo" value="feed")
                   select.report-select(name="reason" required)
@@ -259,7 +258,6 @@ block content
 
     else
       .feed-empty
-        .feed-empty__icon 🌄
         p.feed-empty__text
           if searchQuery
             | No se encontraron publicaciones para "#{searchQuery}".
@@ -350,11 +348,11 @@ block content
             const data = await res.json();
             if (btn) {
               if (data.isFollowing) {
-                btn.textContent = '✓ Siguiendo';
+                btn.textContent = 'Siguiendo';
                 btn.className   = btn.className.replace('btn-follow--active', '').trim() + ' btn-follow--active';
                 btn.title       = 'Dejar de seguir';
               } else {
-                btn.textContent = '＋ Seguir';
+                btn.textContent = 'Seguir';
                 btn.className   = btn.className.replace('btn-follow--active', '').trim();
                 btn.title       = 'Seguir fotógrafo';
               }

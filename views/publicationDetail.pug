@@ -2,7 +2,7 @@ extends layout
 
 block content
   .det-wrapper
-    a.det-back(href="/feed") ← Volver al feed
+    a.det-back(href="/feed") Volver al feed
 
     //- ── CARRUSEL DE IMÁGENES ─────────────────────────────────────────────────
     if pub.images && pub.images.length > 0
@@ -24,7 +24,7 @@ block content
               .det-img-rating
                 .det-img-rating__summary
                   - for (var s = 1; s <= 5; s++)
-                    span(class=s <= Math.round(parseFloat(imgPromedio)) ? 'star star--filled' : 'star') ★
+                    span(class=s <= Math.round(parseFloat(imgPromedio)) ? 'star star--filled' : 'star')= s
                   span.det-img-rating__text
                     |  #{imgPromedio}
                     span.det-img-rating__votes  (#{imgTotalVotos} #{imgTotalVotos === 1 ? 'voto' : 'votos'})
@@ -44,22 +44,22 @@ block content
                           value=i
                           checked=(imgMyScore === i)
                         )
-                        label.star-label(for=sid title=i + (i === 1 ? ' estrella' : ' estrellas')) ★
+                        label.star-label(for=sid title=i + (i === 1 ? ' estrella' : ' estrellas'))= i
                     button.btn-rate(type="submit") Votar
                 else if isOwnPub
-                  p.det-note 🔒 No podés valorar imágenes de tu propia publicación.
+                  p.det-note No podés valorar imágenes de tu propia publicación.
 
         if totalImgs > 1
           button.det-carousel__btn.det-carousel__btn--prev(
             type="button"
             aria-label="Anterior"
             onclick="detMove(-1)"
-          ) ‹
+          ) Anterior
           button.det-carousel__btn.det-carousel__btn--next(
             type="button"
             aria-label="Siguiente"
             onclick="detMove(1)"
-          ) ›
+          ) Siguiente
           .det-carousel__dots
             each img, idx in pub.images
               button.det-dot(
@@ -88,7 +88,7 @@ block content
             button.btn-follow(
               type="submit"
               class=pub.isFollowingAuthor ? 'btn-follow--active' : ''
-            )= pub.isFollowingAuthor ? '✓ Siguiendo' : '＋ Seguir'
+            )= pub.isFollowingAuthor ? 'Siguiendo' : 'Seguir'
 
       h1.det-title #{pub.title}
 
@@ -107,13 +107,13 @@ block content
         .det-actions
           form(action="/publication/" + pub.id + "/favorite" method="POST" style="display:inline")
             input(type="hidden" name="redirectTo" value="detail")
-            button.btn-interest(type="submit") 🔖 Guardar en favoritos
+            button.btn-interest(type="submit") Guardar en favoritos
 
           form(action="/publication/" + pub.id + "/interest" method="POST" style="display:inline")
-            button.btn-interest(type="submit") 💬 Me interesa
+            button.btn-interest(type="submit") Me interesa
 
           details
-            summary.btn-report ⚑ Reportar
+            summary.btn-report Reportar
             form.report-inline(action="/publication/" + pub.id + "/report" method="POST")
               input(type="hidden" name="redirectTo" value="detail")
               select.report-select(name="reason" required)
@@ -126,7 +126,7 @@ block content
 
     //- ── SECCIÓN DE COMENTARIOS ──────────────────────────────────────────────
     .det-comments-card
-      h2.det-comments-title 💬 Comentarios
+      h2.det-comments-title Comentarios
 
       if currentUser && pub.author && currentUser.id === pub.author.id
         .det-actions(style="margin-bottom:12px")
@@ -232,11 +232,11 @@ block content
 
           if (btn) {
             if (data.isFollowing) {
-              btn.textContent = '✓ Siguiendo';
+              btn.textContent = 'Siguiendo';
               btn.className   = (btn.className + ' btn-follow--active').trim();
               btn.title       = 'Dejar de seguir';
             } else {
-              btn.textContent = '＋ Seguir';
+              btn.textContent = 'Seguir';
               btn.className   = btn.className.replace('btn-follow--active', '').trim();
               btn.title       = 'Seguir fotógrafo';
             }

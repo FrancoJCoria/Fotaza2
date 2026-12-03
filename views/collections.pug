@@ -3,7 +3,7 @@ extends layout
 block content
   .feed-wrapper
     .feed-header
-      h1.feed-header__title 📁 Mis colecciones
+      h1.feed-header__title Mis colecciones
 
     .pub-card(style="margin-bottom:16px")
       .pub-card__body
@@ -23,5 +23,4 @@ block content
               | Tipo: #{col.type} · Visibilidad: #{col.status} · Publicaciones: #{col.publications ? col.publications.length : 0}
     else
       .feed-empty
-        .feed-empty__icon 📁
         p.feed-empty__text No tenés colecciones.
