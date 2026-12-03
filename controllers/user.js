@@ -2,6 +2,20 @@ import { User, Publication, Image, Rating } from '../models/index.js';
 import sequelize from '../models/config.js';
 import { notifyUser } from '../helpers/notifications.js';
 
+function getSafeBackUrl(req, fallback = '/feed') {
+  const ref = req.get('Referrer');
+  if (!ref) return fallback;
+  try {
+    const parsed = new URL(ref, `${req.protocol}://${req.get('host')}`);
+    if (parsed.host === req.get('host')) {
+      return parsed.pathname + parsed.search;
+    }
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPER INTERNO: calcula promedio de ratings para el perfil
 // ─────────────────────────────────────────────────────────────────────────────
@@ -169,10 +183,10 @@ export const toggleFollow = async (req, res) => {
     }
 
     // Fallback para peticiones normales (sin AJAX)
-    res.redirect('back');
+    res.redirect(getSafeBackUrl(req));
 
   } catch (error) {
-    await t.rollback();
+    if (!t.finished) await t.rollback();
     console.error('[-] Error en el sistema de seguidores:', error);
     const isAjax = req.headers['x-requested-with'] === 'XMLHttpRequest';
     if (isAjax) return res.status(500).json({ error: 'Error interno.' });

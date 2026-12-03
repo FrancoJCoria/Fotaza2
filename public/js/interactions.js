@@ -61,7 +61,9 @@ document.addEventListener('DOMContentLoaded', function () {
           // Detectar feed vs detalle por el contenedor
           var isDetail = !!form.closest('.det-comments-card');
           var c = data.comment;
-          var initial = c.author.username.charAt(0).toUpperCase();
+          var authorName = (c.author && c.author.username) ? String(c.author.username) : 'anónimo';
+          var initial = escapeHtml(authorName.charAt(0).toUpperCase());
+          var safeAuthor = escapeHtml(authorName);
           var html;
 
           if (isDetail) {
@@ -69,7 +71,7 @@ document.addEventListener('DOMContentLoaded', function () {
               '<div class="det-comment-item">' +
                 '<span class="det-comment-avatar">' + initial + '</span>' +
                 '<div>' +
-                  '<strong class="det-comment-author">@' + c.author.username + '</strong>' +
+                  '<strong class="det-comment-author">@' + safeAuthor + '</strong>' +
                   '<p class="det-comment-text">' + escapeHtml(c.content) + '</p>' +
                 '</div>' +
               '</div>';
@@ -78,7 +80,7 @@ document.addEventListener('DOMContentLoaded', function () {
               '<div class="comment-item">' +
                 '<span class="comment-item__avatar">' + initial + '</span>' +
                 '<div class="comment-item__body">' +
-                  '<strong class="comment-item__author">@' + c.author.username + '</strong>' +
+                  '<strong class="comment-item__author">@' + safeAuthor + '</strong>' +
                   '<p class="comment-item__text">' + escapeHtml(c.content) + '</p>' +
                 '</div>' +
               '</div>';

@@ -1,0 +1,9 @@
+extends layout
+
+block content
+  .feed-wrapper
+    .pub-card
+      .pub-card__body(style="text-align:center")
+        h1.feed-header__title(style="margin-bottom:12px") 404 · Página no encontrada
+        p.feed-header__subtitle(style="margin-bottom:20px")= message || 'El recurso que buscás no existe o fue eliminado.'
+        a.btn-publish(href="/feed") Volver al feed

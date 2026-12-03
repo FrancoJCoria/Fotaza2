@@ -23,11 +23,21 @@ export const uploadMiddleware = multer({
   }
 });
 
+function escapeXml(text) {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
 // ── Procesa UN buffer con Sharp (marca de agua opcional) y lo sube a Cloudinary
 export const uploadToCloudinary = async (fileBuffer, hasCopyright = false, watermarkText = '') => {
   let bufferAProcesar = fileBuffer;
+  const safeWatermark = typeof watermarkText === 'string' ? watermarkText.trim().slice(0, 60) : '';
 
-  if (hasCopyright && watermarkText && watermarkText.trim() !== '') {
+  if (hasCopyright && safeWatermark !== '') {
     const imagePipeline = sharp(fileBuffer);
     const metadata = await imagePipeline.metadata();
     const width  = metadata.width  || 800;
@@ -44,7 +54,7 @@ export const uploadToCloudinary = async (fileBuffer, hasCopyright = false, water
           }
         </style>
         <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" class="watermark">
-          ${watermarkText.trim()}
+          ${escapeXml(safeWatermark)}
         </text>
       </svg>`;
 

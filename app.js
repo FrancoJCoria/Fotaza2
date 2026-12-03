@@ -2,6 +2,7 @@
 import 'dotenv/config';
 import express from 'express';
 import session from 'express-session';
+import multer from 'multer';
 import path from 'node:path';
 import authRouter from './routes/auth.js';
 import publicationRouter from './routes/publication.js';
@@ -67,6 +68,41 @@ app.use('/messages', messageRouter);
 app.use('/collections', collectionRouter);
 app.use('/moderation', moderationRouter);
 app.use('/', webRouter);
+
+// ─── Manejo global de 404 y errores (Multer, JSON inválido, errores no controlados)
+app.use((_req, res) => {
+  res.status(404).render('404', { message: 'La página que buscás no existe.' });
+});
+
+app.use((err, req, res, _next) => {
+  const isAjax = req.headers['x-requested-with'] === 'XMLHttpRequest';
+
+  if (err instanceof multer.MulterError) {
+    let message = 'Error al subir los archivos.';
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      message = 'Cada imagen no puede superar los 15 MB.';
+    } else if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+      message = 'Podés subir un máximo de 5 imágenes por publicación.';
+    }
+    if (isAjax) return res.status(400).json({ error: message });
+    return res.status(400).send(message);
+  }
+
+  if (err?.message === 'Solo se permiten archivos de imagen.') {
+    if (isAjax) return res.status(400).json({ error: err.message });
+    return res.status(400).send(err.message);
+  }
+
+  if (err?.type === 'entity.parse.failed') {
+    if (isAjax) return res.status(400).json({ error: 'Formato JSON inválido.' });
+    return res.status(400).send('Formato JSON inválido.');
+  }
+
+  console.error('[-] Error no controlado:', err);
+  if (res.headersSent) return;
+  if (isAjax) return res.status(500).json({ error: 'Error interno del servidor.' });
+  res.status(500).send('Error interno del servidor.');
+});
 
 // ─── Conexión a BD e inicio del servidor ──────────────────────────────────────
 connectDatabase()
