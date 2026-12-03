@@ -15,7 +15,9 @@ html(lang="es")
           a.btn-home(href="/collections") Colecciones
           a.btn-home(href="/messages") Mensajes
           a.btn-home(href="/notifications") Notificaciones
-          a.btn-home(href="/moderation") Moderación
+          if currentUser.role === 'validador'
+            a.btn-home(href="/moderation") Moderación
+          a.btn-home(href="/profile/" + encodeURIComponent(currentUser.username)) Mi perfil
           span.app-navbar__user @#{currentUser.username}
           form.app-navbar__logout(action="/auth/logout" method="POST")
             button.btn-logout(type="submit") Cerrar sesión

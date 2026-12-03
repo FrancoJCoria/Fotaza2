@@ -12,6 +12,7 @@ import messageRouter from './routes/message.js';
 import collectionRouter from './routes/collection.js';
 import moderationRouter from './routes/moderation.js';
 import { connectDatabase } from './models/index.js';
+import { syncSessionUser } from './middleware/auth.js';
 
 // Configuración de rutas
 const __dirname = import.meta.dirname;
@@ -47,13 +48,9 @@ app.use(session({
   }
 }));
 
-// ─── Middleware global: inyecta currentUser y currentPath en res.locals ────────
+// ─── Middleware global: sincroniza currentUser (incluido rol) y currentPath ──
 // Así todas las vistas Pug (incluidas las no protegidas) tienen acceso a la sesión
-app.use((req, res, next) => {
-  res.locals.currentPath = req.path;
-  res.locals.currentUser = req.session?.user || null;
-  next();
-});
+app.use(syncSessionUser);
 
 // ─── Rutas principales ────────────────────────────────────────────────────────
 app.get('/', (req, res) => {

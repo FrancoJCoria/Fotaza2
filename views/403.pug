@@ -1,0 +1,9 @@
+extends layout
+
+block content
+  .feed-wrapper
+    .pub-card
+      .pub-card__body(style="text-align:center")
+        h1.feed-header__title(style="margin-bottom:12px") 403 · Acceso denegado
+        p.feed-header__subtitle(style="margin-bottom:20px")= message || 'No tenés permisos para acceder a esta sección.'
+        a.btn-publish(href="/feed") Volver al feed

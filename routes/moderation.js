@@ -1,10 +1,11 @@
 import { Router } from 'express';
-import { authMiddleware } from '../middleware/auth.js';
+import { authMiddleware, validatorMiddleware } from '../middleware/auth.js';
 import { getModerationDashboard, dismissReports, banPublication } from '../controllers/moderation.js';
 
 const moderation = Router();
-moderation.get('/', authMiddleware, getModerationDashboard);
-moderation.post('/:publicationId/dismiss', authMiddleware, dismissReports);
-moderation.post('/:publicationId/ban', authMiddleware, banPublication);
+moderation.use(authMiddleware, validatorMiddleware);
+moderation.get('/', getModerationDashboard);
+moderation.post('/:publicationId/dismiss', dismissReports);
+moderation.post('/:publicationId/ban', banPublication);
 
 export default moderation;

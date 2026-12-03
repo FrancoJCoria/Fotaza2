@@ -24,7 +24,10 @@ export const login = async (req, res) => {
         }
 
         // 2. Buscar al usuario en la Base de Datos (Acá Sequelize ejecuta el SELECT que viste)
-        const user = await User.findOne({ where: { email: emailNormalizado } });
+        const user = await User.findOne({
+            where: { email: emailNormalizado },
+            include: [{ model: Role, attributes: ['nombre'] }]
+        });
 
         // 3. SI NO EXISTE EL USUARIO: mandamos error a la tarjeta hueso
         if (!user) {
@@ -53,7 +56,8 @@ export const login = async (req, res) => {
         req.session.user = {
             id: user.id,
             username: user.username,
-            name: user.name
+            name: user.name,
+            role: user.Role?.nombre || 'user'
         };
         res.redirect('/feed');
 
