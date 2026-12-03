@@ -1,0 +1,26 @@
+extends layout
+
+block content
+  .feed-wrapper
+    .feed-header
+      h1.feed-header__title 🔔 Notificaciones
+      form(action="/notifications/read-all" method="POST" style="margin-top:10px")
+        button.btn-detail(type="submit") Marcar todas como leídas
+
+    if notifications && notifications.length > 0
+      each n in notifications
+        .pub-card(style="margin-bottom:12px")
+          .pub-card__body
+            p(style="margin:0 0 6px 0; font-weight:" + (n.status ? 'normal' : 'bold'))
+              | #{n.content}
+            p(style="margin:0; color:#777; font-size:0.9em")
+              | Tipo: #{n.type} · #{n.createdAt ? new Date(n.createdAt).toLocaleString('es-AR') : ''}
+              if n.actor
+                |  · Por @#{n.actor.username}
+            if !n.status
+              form(action="/notifications/" + n.id + "/read" method="POST" style="margin-top:8px")
+                button.btn-detail(type="submit") Marcar como leída
+    else
+      .feed-empty
+        .feed-empty__icon 🔔
+        p.feed-empty__text No tenés notificaciones.

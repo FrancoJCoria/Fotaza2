@@ -1,0 +1,24 @@
+extends layout
+
+block content
+  .feed-wrapper
+    a.det-back(href="/messages") ← Volver a mensajes
+    .feed-header
+      h1.feed-header__title Conversación con @#{otherUser.username}
+
+    .pub-card
+      .pub-card__body
+        if messages && messages.length > 0
+          each m in messages
+            div(style="margin-bottom:10px; padding:10px; border-radius:8px; background:" + (m.sender_id === currentUser.id ? '#eef6ff' : '#f7f7f7'))
+              strong @#{m.sender ? m.sender.username : 'usuario'}
+              p(style="margin:4px 0") #{m.content}
+              small(style="color:#777") #{m.createdAt ? new Date(m.createdAt).toLocaleString('es-AR') : ''}
+        else
+          p No hay mensajes en esta conversación.
+
+        hr.pub-card__divider
+        form(action="/messages/" + otherUser.id method="POST")
+          .comment-form__row
+            input.comment-form__input(type="text" name="content" placeholder="Escribí un mensaje..." maxlength="255" required)
+            button.comment-form__btn(type="submit") Enviar

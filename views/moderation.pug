@@ -1,0 +1,31 @@
+extends layout
+
+block content
+  .feed-wrapper
+    .feed-header
+      h1.feed-header__title 🛡️ Moderación de contenidos
+      p.feed-header__subtitle Publicaciones reportadas pendientes de revisión.
+
+    if items && items.length > 0
+      each item in items
+        .pub-card(style="margin-bottom:16px")
+          .pub-card__body
+            h2.pub-card__title #{item.publication.title}
+            p.pub-card__desc
+              | Autor: @#{item.publication.author ? item.publication.author.username : 'desconocido'}
+              |  · Estado: #{item.publication.status}
+              |  · Denuncias: #{item.reports.length}
+            if item.publication.images && item.publication.images.length > 0
+              img(src=item.publication.images[0].url alt=item.publication.title style="max-width:240px; border-radius:8px; margin:8px 0")
+            ul
+              each r in item.reports
+                li #{r.reason} - #{r.description} (por @#{r.reporter ? r.reporter.username : 'usuario'})
+            .det-actions
+              form(action="/moderation/" + item.publication.id + "/dismiss" method="POST" style="display:inline")
+                button.btn-detail(type="submit") Desestimar denuncias
+              form(action="/moderation/" + item.publication.id + "/ban" method="POST" style="display:inline")
+                button.btn-report-submit(type="submit") Dar de baja publicación
+    else
+      .feed-empty
+        .feed-empty__icon 🛡️
+        p.feed-empty__text No hay publicaciones pendientes de moderación.

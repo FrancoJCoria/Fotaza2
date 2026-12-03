@@ -1,0 +1,369 @@
+extends layout
+
+block content
+
+  .feed-wrapper
+
+    //- ── Barra sticky: buscador + botón publicar ─────────────────────────────
+    header.feed-topbar
+      .feed-topbar__inner
+        form.feed-search(action="/feed" method="GET" style="flex-wrap:wrap; gap:8px;")
+          span.feed-search__icon 🔍
+          input.feed-search__input(
+            type="text"
+            name="search"
+            placeholder="Título o descripción..."
+            value=searchQuery || ''
+            autocomplete="off"
+          )
+          input.feed-search__input(
+            type="text"
+            name="author"
+            placeholder="Autor..."
+            value=authorQuery || ''
+            autocomplete="off"
+            style="max-width:160px"
+          )
+          input.feed-search__input(
+            type="text"
+            name="tag"
+            placeholder="Etiqueta..."
+            value=tagQuery || ''
+            autocomplete="off"
+            style="max-width:160px"
+          )
+          select.feed-search__input(name="license" style="max-width:170px")
+            option(value="" selected=!licenseQuery) Todas las licencias
+            option(value="with" selected=licenseQuery==='with') Con licencia
+            option(value="without" selected=licenseQuery==='without') Sin licencia
+          button.feed-search__btn(type="submit") Buscar
+        if currentUser
+          a.btn-publish(href="/publication/create") ＋ Publicar
+
+    //- ── Encabezado ──────────────────────────────────────────────────────────
+    .feed-header
+      h1.feed-header__title
+        if followingView
+          | 👥 Publicaciones de usuarios que sigo
+        else
+          | 📸 Explora la Comunidad
+      if searchQuery
+        p.feed-header__subtitle
+          | Resultados para:&nbsp;
+          strong "#{searchQuery}"
+
+    //- ── Publicaciones ───────────────────────────────────────────────────────
+    if publications && publications.length > 0
+      each pub in publications
+        - var authorUName  = pub.author ? pub.author.name     : ''
+        - var authorName   = pub.author ? pub.author.username : 'anónimo'
+        - var authorId     = pub.author ? pub.author.id       : null
+        - var isOwn        = !!(currentUser && authorId === currentUser.id)
+        - var hasImages    = pub.images && pub.images.length > 0
+        - var totalImages  = hasImages ? pub.images.length : 0
+        - var firstImg     = hasImages ? pub.images[0] : null
+        - var carouselId   = 'carousel-' + pub.id
+        - var hasLicence   = firstImg && firstImg.licence
+
+        article.pub-card(id="pub-" + pub.id)
+
+          //- ── CARRUSEL DE IMÁGENES ──────────────────────────────────────────
+          .pub-card__carousel
+            if hasImages
+              .carousel__track(id=carouselId + '-track')
+                each img, idx in pub.images
+                  .carousel__slide
+                    img.carousel__img(
+                      src=img.url
+                      alt=pub.title + ' · imagen ' + (idx + 1)
+                      loading=idx === 0 ? 'eager' : 'lazy'
+                    )
+
+              if totalImages > 1
+                button.carousel__btn.carousel__btn--prev(
+                  type="button"
+                  aria-label="Imagen anterior"
+                  onclick="moveCarousel('" + carouselId + "', -1)"
+                ) ‹
+                button.carousel__btn.carousel__btn--next(
+                  type="button"
+                  aria-label="Imagen siguiente"
+                  onclick="moveCarousel('" + carouselId + "', 1)"
+                ) ›
+                .carousel__dots
+                  each img, idx in pub.images
+                    button.carousel__dot(
+                      type="button"
+                      id=carouselId + '-dot-' + idx
+                      class=idx === 0 ? 'carousel__dot carousel__dot--active' : 'carousel__dot'
+                      onclick="goToSlide('" + carouselId + "', " + idx + ")"
+                      aria-label="Ir a imagen " + (idx + 1)
+                    )
+                span.carousel__counter(id=carouselId + '-counter')
+                  | 1 / #{totalImages}
+
+              if pub.esDestacada
+                span.pub-card__badge--featured ⭐ Destacada
+              if hasLicence
+                span.pub-card__badge--licence © Protegida
+
+            else
+              p Sin imagen
+
+          //- ── PANELES DE VALORACIÓN — uno por imagen, fuera del carousel ────
+          //- Viven fuera de .pub-card__carousel (que tiene overflow:hidden)
+          //- JS sincroniza cuál panel se muestra al cambiar de slide.
+          if hasImages
+            .pub-card__rating-panels(id=carouselId + '-ratings')
+              each img, idx in pub.images
+                - var imgPromedio   = img.promedio   || '0.0'
+                - var imgTotalVotos = img.totalVotos || 0
+                - var imgMyScore    = img.myScore    || 0
+
+                .rating-panel(
+                  id=carouselId + '-rp-' + idx
+                  class=idx === 0 ? 'rating-panel rating-panel--active' : 'rating-panel'
+                )
+                  //- Etiqueta de imagen solo cuando hay más de una
+                  if totalImages > 1
+                    span.rating-panel__img-label Imagen #{idx + 1} de #{totalImages}
+
+                  //- Promedio visual (estrellas de izquierda a derecha: 1→5)
+                  .rating-panel__summary
+                    .rating-panel__stars
+                      - for (var s = 1; s <= 5; s++)
+                        span(class=s <= Math.round(parseFloat(imgPromedio)) ? 'star star--filled' : 'star') ★
+                    .rating-panel__numbers
+                      strong.rating-panel__score #{imgPromedio}
+                      span.rating-panel__votes  /5 &nbsp;·&nbsp; #{imgTotalVotos} #{imgTotalVotos === 1 ? 'valoración' : 'valoraciones'}
+
+                  //- Formulario de votación: 1 → 2 → 3 → 4 → 5 de izquierda a derecha
+                  //- Condición: usuario logueado y NO es el autor de la publicación
+                  if currentUser && !isOwn
+                    form.star-form(
+                      action="/publication/image/" + img.id + "/rate"
+                      method="POST"
+                    )
+                      input(type="hidden" name="redirectTo" value="feed")
+                      //- Estrellas renderizadas en orden natural 1, 2, 3, 4, 5
+                      //- El JS initStars() maneja hover y selección
+                      .star-selector(data-selected=imgMyScore)
+                        - for (var i = 1; i <= 5; i++)
+                          - var sid = 'star-' + pub.id + '-img-' + img.id + '-' + i
+                          input.star-input(
+                            type="radio"
+                            name="score"
+                            id=sid
+                            value=i
+                            checked=(imgMyScore === i)
+                          )
+                          label.star-label(
+                            for=sid
+                            data-value=i
+                            title=i + (i === 1 ? ' estrella' : ' estrellas')
+                          ) ★
+                      button.btn-rate(type="submit") Votar
+                  else if isOwn
+                    p.rating-panel__own-note 🔒 No podés valorar tu propia publicación.
+                  else
+                    p.rating-panel__own-note
+                      a(href="/auth/login") Iniciá sesión
+                      |  para valorar esta imagen.
+
+          //- ── CUERPO DE LA TARJETA ──────────────────────────────────────────
+          .pub-card__body
+
+            .pub-card__header
+              .pub-card__author-info
+                span.pub-card__author-avatar #{authorUName}
+                div
+                  a.pub-card__author-name(href="/profile/" + authorName) @#{authorName}
+                  br
+                  span.pub-card__date #{pub.createdAt ? new Date(pub.createdAt).toLocaleDateString('es-AR', {day:'2-digit',month:'short',year:'numeric'}) : ''}
+
+              if currentUser && !isOwn && authorId
+                form.follow-form(action="/follow/" + authorId method="POST")
+                  button.btn-follow(
+                    type="submit"
+                    class=pub.isFollowingAuthor ? 'btn-follow--active' : ''
+                    title=pub.isFollowingAuthor ? 'Dejar de seguir' : 'Seguir fotógrafo'
+                  )= pub.isFollowingAuthor ? '✓ Siguiendo' : '＋ Seguir'
+
+            h2.pub-card__title #{pub.title}
+
+            if pub.description
+              p.pub-card__desc #{pub.description}
+
+            if pub.tags && pub.tags.length > 0
+              .pub-card__tags
+                each tag in pub.tags
+                  span.pub-card__tag ##{tag.name}
+
+            hr.pub-card__divider
+
+            //- ── MÓDULO DE COMENTARIOS IN-PLACE ────────────────────────────
+            .pub-card__comments-module
+              if pub.comments && pub.comments.length > 0
+                .comments-list
+                  each comment in pub.comments
+                    .comment-item
+                      .comment-item__body
+                        strong.comment-item__author @#{comment.author ? comment.author.username : 'anónimo'}
+                        p.comment-item__text #{comment.content}
+              else
+                p.comments-empty 💬 Sé el primero en comentar.
+
+              if currentUser && pub.active_comments
+                form.comment-form(action="/publication/" + pub.id + "/comment" method="POST")
+                  input(type="hidden" name="redirectTo" value="feed")
+                  .comment-form__row
+                    input.comment-form__input(
+                      type="text"
+                      name="content"
+                      placeholder="Escribí un comentario..."
+                      maxlength="255"
+                      required
+                    )
+                    button.comment-form__btn(type="submit") Enviar
+              else if !pub.active_comments
+                p.comments-empty Los comentarios están cerrados por el autor.
+
+          //- ── BARRA DE ACCIONES ─────────────────────────────────────────────
+          .pub-card__actions
+            if currentUser && !isOwn
+              form(action="/publication/" + pub.id + "/favorite" method="POST" style="display:inline")
+                input(type="hidden" name="redirectTo" value="feed")
+                button.btn-interest(
+                  type="submit"
+                  class=pub.isSaved ? 'btn-interest--saved' : ''
+                  title=pub.isSaved ? 'Quitar de favoritos' : 'Guardar en favoritos'
+                )= pub.isSaved ? '🔖 Guardada' : '🔖 Guardar'
+
+              form(action="/publication/" + pub.id + "/interest" method="POST" style="display:inline")
+                button.btn-interest(type="submit" title="Notificar interés de compra al autor") 💬 Me interesa
+
+            a.btn-detail(href="/publication/" + pub.id) 🔍 Ver detalle
+
+            if currentUser && !isOwn
+              details.report-dropdown
+                summary.report-trigger ⚑ Reportar
+                form.report-form(action="/publication/" + pub.id + "/report" method="POST")
+                  input(type="hidden" name="redirectTo" value="feed")
+                  select.report-select(name="reason" required)
+                    option(value="" disabled selected) Seleccioná un motivo
+                    option(value="copyright")            Violación de copyright
+                    option(value="inappropiate_content") Contenido inapropiado
+                    option(value="spam")                 Spam o publicidad
+                    option(value="other")                Otro motivo
+                  button.report-submit(type="submit") Enviar denuncia
+
+    else
+      .feed-empty
+        .feed-empty__icon 🌄
+        p.feed-empty__text
+          if searchQuery
+            | No se encontraron publicaciones para "#{searchQuery}".
+          else
+            | Aún no hay publicaciones. ¡Sé el primero en compartir!
+
+
+  //- ── JAVASCRIPT ──────────────────────────────────────────────────────────
+  script(src="/js/interactions.js")
+  script.
+    // ─────────────────────────────────────────────────────────────────────────
+    // CARRUSEL
+    // ─────────────────────────────────────────────────────────────────────────
+    const _carousels = {};
+
+    function _getState(id) {
+      if (!_carousels[id]) _carousels[id] = { current: 0, total: 0 };
+      return _carousels[id];
+    }
+
+    function _applySlide(id, index) {
+      const track   = document.getElementById(id + '-track');
+      const counter = document.getElementById(id + '-counter');
+      if (!track) return;
+
+      const slides = track.querySelectorAll('.carousel__slide');
+      const total  = slides.length;
+      const state  = _getState(id);
+
+      state.current = Math.max(0, Math.min(index, total - 1));
+      state.total   = total;
+
+      track.style.transform = `translateX(-${state.current * 100}%)`;
+      if (counter) counter.textContent = `${state.current + 1} / ${total}`;
+
+      // Puntos activos
+      document.querySelectorAll(`[id^="${id}-dot-"]`).forEach((dot, i) => {
+        dot.className = i === state.current
+          ? 'carousel__dot carousel__dot--active'
+          : 'carousel__dot';
+      });
+
+      // ── Sincronizar panel de valoración ──────────────────────────────────
+      const ratingsWrap = document.getElementById(id + '-ratings');
+      if (ratingsWrap) {
+        ratingsWrap.querySelectorAll('.rating-panel').forEach((panel, i) => {
+          panel.classList.toggle('rating-panel--active', i === state.current);
+        });
+      }
+    }
+
+    function moveCarousel(id, direction) {
+      const state = _getState(id);
+      const track = document.getElementById(id + '-track');
+      if (!track) return;
+      const total = track.querySelectorAll('.carousel__slide').length;
+      _applySlide(id, (state.current + direction + total) % total);
+    }
+
+    function goToSlide(id, index) { _applySlide(id, index); }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Swipe táctil
+      document.querySelectorAll('.pub-card__carousel').forEach(wrap => {
+        let startX = 0;
+        const id = wrap.querySelector('.carousel__track')?.id?.replace('-track', '');
+        if (!id) return;
+        wrap.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+        wrap.addEventListener('touchend', e => {
+          const diff = startX - e.changedTouches[0].clientX;
+          if (Math.abs(diff) > 40) moveCarousel(id, diff > 0 ? 1 : -1);
+        });
+      });
+
+      // ── Follow / Unfollow AJAX ───────────────────────────────────────────
+      document.querySelectorAll('form.follow-form').forEach(form => {
+        form.addEventListener('submit', async function(e) {
+          e.preventDefault();
+          const btn = this.querySelector('button');
+          if (btn) btn.disabled = true;
+          try {
+            const res = await fetch(this.action, {
+              method: 'POST',
+              headers: { 'X-Requested-With': 'XMLHttpRequest' },
+              credentials: 'same-origin'
+            });
+            if (!res.ok) throw new Error('Error ' + res.status);
+            const data = await res.json();
+            if (btn) {
+              if (data.isFollowing) {
+                btn.textContent = '✓ Siguiendo';
+                btn.className   = btn.className.replace('btn-follow--active', '').trim() + ' btn-follow--active';
+                btn.title       = 'Dejar de seguir';
+              } else {
+                btn.textContent = '＋ Seguir';
+                btn.className   = btn.className.replace('btn-follow--active', '').trim();
+                btn.title       = 'Seguir fotógrafo';
+              }
+              btn.disabled = false;
+            }
+          } catch (err) {
+            console.error('Error al actualizar seguimiento:', err);
+            if (btn) btn.disabled = false;
+          }
+        });
+      });
+    });

@@ -1,0 +1,32 @@
+extends layout
+
+block content
+  .feed-wrapper
+    a.det-back(href="/publication/" + publication.id) ← Volver a la publicación
+    .feed-header
+      h1.feed-header__title Denuncias de comentarios
+      p.feed-header__subtitle Publicación: #{publication.title}
+
+    if reports && reports.length > 0
+      each r in reports
+        .pub-card(style="margin-bottom:12px")
+          .pub-card__body
+            p
+              strong Comentario:
+              |  #{r.reported_comment ? r.reported_comment.content : '[eliminado]'}
+            p
+              strong Autor del comentario:
+              |  @#{r.reported_comment && r.reported_comment.author ? r.reported_comment.author.username : 'desconocido'}
+            p
+              strong Motivo:
+              |  #{r.reason} - #{r.description}
+            p
+              strong Denunciado por:
+              |  @#{r.reporter ? r.reporter.username : 'usuario'}
+            if r.reported_comment
+              form(action="/publication/comment/" + r.reported_comment.id + "/delete" method="POST")
+                button.btn-report-submit(type="submit") Borrar comentario
+    else
+      .feed-empty
+        .feed-empty__icon 💬
+        p.feed-empty__text No hay denuncias de comentarios para esta publicación.

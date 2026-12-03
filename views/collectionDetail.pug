@@ -1,0 +1,37 @@
+extends layout
+
+block content
+  .feed-wrapper
+    a.det-back(href="/collections") ← Volver a colecciones
+    .feed-header
+      h1.feed-header__title #{collection.title}
+      p.feed-header__subtitle Tipo: #{collection.type} · Visibilidad: #{collection.status}
+
+    .pub-card(style="margin-bottom:16px")
+      .pub-card__body
+        h2.pub-card__title Agregar publicación por ID
+        form(action="/collections/" + collection.id + "/add" method="POST")
+          .comment-form__row
+            input.comment-form__input(type="number" name="publicationId" placeholder="ID de publicación" required)
+            button.comment-form__btn(type="submit") Agregar
+        p(style="margin-top:8px; color:#777; font-size:0.9em") También podés guardar publicaciones desde el feed con el botón "Guardar".
+
+    if collection.publications && collection.publications.length > 0
+      .prf-grid
+        each pub in collection.publications
+          - var firstImg = pub.images && pub.images.length > 0 ? pub.images[0] : null
+          .prf-pub-card
+            a(href="/publication/" + pub.id)
+              .prf-pub-img-wrap
+                if firstImg
+                  img.prf-pub-img(src=firstImg.url alt=pub.title loading="lazy")
+                else
+                  p Sin imagen
+            .prf-pub-body
+              p.prf-pub-title #{pub.title}
+              form(action="/collections/" + collection.id + "/remove/" + pub.id method="POST")
+                button.btn-report-submit(type="submit") Quitar
+    else
+      .feed-empty
+        .feed-empty__icon 📁
+        p.feed-empty__text Esta colección no tiene publicaciones.

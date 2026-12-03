@@ -1,0 +1,22 @@
+extends layout
+
+block content
+  .feed-wrapper
+    .feed-header
+      h1.feed-header__title 💬 Mensajes
+
+    if conversations && conversations.length > 0
+      each c in conversations
+        .pub-card(style="margin-bottom:12px")
+          .pub-card__body
+            h2.pub-card__title(style="margin-bottom:4px")
+              a(href="/messages/" + c.user.id) @#{c.user.username}
+            p.pub-card__desc(style="margin:0")
+              strong #{c.lastMessage.sender_id === currentUser.id ? 'Vos' : '@' + c.user.username}:
+              |  #{c.lastMessage.content}
+            p(style="margin:6px 0 0; color:#777; font-size:0.9em")
+              | #{c.lastMessage.createdAt ? new Date(c.lastMessage.createdAt).toLocaleString('es-AR') : ''}
+    else
+      .feed-empty
+        .feed-empty__icon 💬
+        p.feed-empty__text No tenés conversaciones todavía.
